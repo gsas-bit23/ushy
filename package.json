@@ -1,0 +1,35 @@
+{
+  "name": "bnb-private-account",
+  "version": "0.1.0",
+  "description": "Local-only confidential personal account contracts (PocketRouter and BalanceProofDesk) built on Zama fhEVM for BNB Smart Chain",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "clean": "hardhat clean",
+    "deploy:local": "hardhat run scripts/deploy.ts",
+    "deploy:bscTestnet": "hardhat run scripts/deploy.ts --network bscTestnet"
+  },
+  "dependencies": {
+    "@fhevm/solidity": "0.14.9",
+    "@openzeppelin/confidential-contracts": "0.5.3",
+    "@openzeppelin/contracts": "5.6.1",
+    "encrypted-types": "0.0.4"
+  },
+  "devDependencies": {
+    "@fhevm/hardhat-plugin-v3": "0.14.2",
+    "@fhevm/sdk": "0.14.9",
+    "@nomicfoundation/hardhat-toolbox-viem": "5.0.7",
+    "@types/node": "22.20.5",
+    "hardhat": "3.20.0",
+    "typescript": "6.0.3",
+    "viem": "2.58.15"
+  },
+  "overrides": {
+    "@openzeppelin/confidential-contracts": {
+      "@fhevm/solidity": "$@fhevm/solidity"
+    }
+  }
+}

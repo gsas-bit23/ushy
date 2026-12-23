@@ -1,0 +1,6 @@
+
+> bnb-private-account@0.1.0 compile
+> hardhat compile
+
+
+Compiled 3 Solidity files with solc 0.8.27 (evm target: cancun)
