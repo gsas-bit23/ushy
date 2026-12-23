@@ -1,76 +1,55 @@
-# bnb-private-account
+# Ushy (`bnb-private-account`)
 
-> **Product name:** Ushy (chosen by Mateen, Dec 23 2026). The folder, package (`bnb-private-account`) and contract names stay neutral/working names.
+> **Product name:** Ushy ("U + Shy"). Quiet, honest confidential accounts on BNB Smart Chain powered by Zama fhEVM (`ZamaBscConfig`, chains `56` / `97` / `31337`).
 
-Local-only Solidity smart contracts and mocked fhEVM test suite for a personal confidential token account with selective disclosure on BNB Smart Chain (Zama fhEVM `ZamaBscConfig`, chains `56` / `97` / `31337`).
-
-> **Scope note:** This repository is built and verified strictly locally against the mocked fhEVM coprocessor. No testnet or mainnet deployment has been executed from this workspace.
+> **Scope note:** Built and verified strictly locally. No testnet deployment, Vercel deployment, or remote git push has been executed from this workspace.
 
 ---
 
-## Stack
+## Repository Structure
 
-- **Solidity:** `0.8.27` (`evmVersion: cancun`, optimizer `runs: 200`)
-- **Zama fhEVM:** `@fhevm/solidity@0.14.9` (includes `ZamaBscConfig` for BSC Mainnet `56`, BSC Testnet `97`, and local `31337`)
-- **Confidential Tokens:** `@openzeppelin/confidential-contracts@0.5.3` (`ERC7984` / `IERC7984`) + `@openzeppelin/contracts@5.6.1` (`EIP712`, `ECDSA`, `ReentrancyGuard`)
-- **Tooling:** Hardhat `3.20.0`, `@fhevm/hardhat-plugin-v3@0.14.2`, `@fhevm/sdk@0.14.9`, `viem@2.58.15`
+- `contracts/PocketRouter.sol` — Private sends with persistent receipts, 3-leg decoy sends, recipient-bound claim links, ephemeral-key **Open Bearer Claim Links**, and isolated receipt storage for expiring accountant ACL delegation.
+- `contracts/BalanceProofDesk.sol` — Fixed 7-rung live-balance proofs (`$100` to `$10,000`) with fresh handle blinding and rolling 24h anti-bisection limits.
+- `contracts/mocks/MockConfidentialToken.sol` — Local ERC-7984 mock for Hardhat tests.
+- `test/` — 28 mocked-fhEVM tests covering `PocketRouter`, `OpenClaimLinks`, `BalanceProofDesk`, accountant ACL delegation, raw-log leak scanning, and HCU budgets.
+- `web/` — Mobile-first 3-tab Next.js web app (`Pocket`, `Send`, `Prove`, plus `/claim`, `/leak-check`, and plain-English `/docs` guide) built with `@zama-fhe/sdk@3.10.0`, `wagmi`, `viem`, and Tailwind CSS.
+- `docs/TECHNICAL.md` — Full contract specification, HCU table, and Day 3 invalid-join-safe `FixedExitBatcher` design.
+- `reports/` — Verbatim compile/test logs (`compile-day2.txt`, `test-day2.txt`) and `BUILD-NOTES.md`.
 
 ---
 
 ## Quickstart (Local)
 
+### 1. Smart Contracts & Tests
 ```bash
 npm install
 npm run compile
 npm test
+npx tsc --noEmit
 ```
 
-Dry-run the deployment script against the local in-process simulated network:
-
+### 2. Ushy Web App (`web/`)
 ```bash
-npm run deploy:local
+cd web
+cp .env.example .env.local
+npm install
+npx tsc --noEmit
+npm run build
+npm run dev
 ```
 
-When preparing a future BSC Testnet (`chainId = 97`) deployment, copy `.env.example` to `.env`, set `BSC_TESTNET_PRIVATE_KEY` (never commit `.env`), and run `npm run deploy:bscTestnet`. On chain `97`, `scripts/deploy.ts` defaults to Zama's cUSDCMock (`0xbD875FBC6048461f703691793049Da082CeF9e78`) unless `CUSDC_TOKEN_ADDRESS` is overridden.
+Leave `NEXT_PUBLIC_POCKET_ROUTER_ADDRESS`, `NEXT_PUBLIC_BALANCE_PROOF_DESK_ADDRESS`, and `NEXT_PUBLIC_RELAYER_API_URL` empty in `.env.local` until contracts are deployed to BSC Testnet (`chainId 97`).
 
 ---
 
-## Architecture
+## Honest Privacy Notes (What Still Stays Visible)
 
-### 1. `PocketRouter` (`contracts/PocketRouter.sol`)
-Inherits `ZamaBscConfig`, `EIP712`, and `ReentrancyGuard`. Configured with an immutable `IERC7984` token address.
+Confidential balances and amounts on fhEVM hide values, not blockchain metadata:
 
-- **Private Send (`sendPrivate`)**: Requires the sender to approve `PocketRouter` via `token.setOperator(router, until)`. Pulls encrypted tokens via `confidentialTransferFrom` and persists a `Receipt { from, to, euint64 amount, uint64 timestamp, bytes32 memoHash }`. Because `ERC7984.confidentialTransferFrom` grants the operator only *transient* access to the returned transferred handle, `PocketRouter` explicitly calls `FHE.allowThis(transferred)`, `FHE.allow(transferred, from)`, and `FHE.allow(transferred, to)`.
-- **3-Leg Decoy Send (`sendWithDecoys`)**: Accepts `address[3]` and `externalEuint64[3]` sharing a single `inputProof` (typically 1 real leg + 2 encrypted-zero legs). Executes an identical loop body across all 3 legs and records identical-shape receipts and `PrivateSent` events.
-- **Claim Links (`createClaimLink`, `claim`, `claimFor`, `reclaimExpired`)**:
-  - Escrows encrypted cUSDC inside `PocketRouter` behind a recipient-bound commitment `secretHash = keccak256(abi.encode(secret, intendedRecipient))` and a bounded `ttl`.
-  - Claiming requires BOTH the `secret` AND an EIP-712 signature (`ECDSA.tryRecover` with low-`s` malleability rejection) from `recipient` over `(linkId, recipient, secret, nonce, deadline)`.
-  - Binding `intendedRecipient` into `secretHash` keeps the recipient hidden on-chain at creation time while preventing a mempool observer who sees `secret` in claim calldata from redirecting funds even by signing with their own key.
-  - `claimFor` allows any third-party relayer to pay gas on behalf of a zero-balance recipient; funds are delivered strictly to the signed `recipient`.
-  - Replay protection uses both the per-link `claimed` flag and an incrementing `claimNonces[recipient]`. After `expiresAt`, only the original `sender` can call `reclaimExpired`.
-- **Scoped Accountant View**: Because receipts are stored and persistently allowed inside `PocketRouter`, a user can call Zama's ACL `delegateForUserDecryption(accountant, address(router), expirationDate)` (and later `revokeDelegationForUserDecryption`). The accountant can decrypt receipts recorded in `PocketRouter` before expiry, **never** decrypts the user's `cUSDC` balance handles (which live in the token contract's ACL context), and **never** obtains spending rights.
-
-### 2. `BalanceProofDesk` (`contracts/BalanceProofDesk.sol`)
-Inherits `ZamaBscConfig` and `ReentrancyGuard`. Configured with the same immutable `IERC7984` token address.
-
-- **Fixed Public Ladder**: 7 rungs (`100`, `250`, `500`, `1,000`, `2,500`, `5,000`, `10,000` units with 6 decimals).
-- **Live Handle Enforcement**: `proveBalance(verifier, rung)` always reads `token.confidentialBalanceOf(msg.sender)` directly from the configured token (never accepts a caller-supplied handle) and requires `FHE.isInitialized(bal) && FHE.isAllowed(bal, address(this))`. The user grants access on their current handle via `ACL.allow(currentBalanceHandle, address(desk))`. Because ERC-7984 rotates the balance ciphertext handle on every transfer, stale grants and wrong-token handles automatically revert with `NotGranted`.
-- **Fresh Blinding**: Computes `answer = FHE.ge(bal, ladder(rung))` and double-XORs it with `FHE.randEbool()` (`raw ^ mask ^ mask`) so every proof receives a fresh ciphertext handle with isolated ACL permissions (`allowThis`, `allow(..., subject)`, `allow(..., verifier)`).
-- **Rolling Anti-Bisection Limits**: Enforces a 24-hour rolling cooldown per `(subject, verifier)` and a rolling 24-hour cap of 3 proofs per `subject` across all verifiers (ring buffer, avoiding calendar-day boundary doubling).
-
-### 3. Local Test Mocks (`contracts/mocks/MockConfidentialToken.sol`)
-Real OpenZeppelin `ERC7984` + `ZamaBscConfig` token with an open encrypted `mint` helper used in local tests both as the primary `cUSDC` mock and as a secondary token (`wTOKEN`) to test cross-token handle isolation.
-
----
-
-## Honest Privacy Notes (What Still Leaks)
-
-Confidential amounts on fhEVM hide balances and transfer values, not blockchain metadata:
-
-- **Addresses and timing are public**: `from`, `to`, relayer addresses, and block timestamps appear in transactions and events.
-- **Wrap / unwrap boundaries**: ERC-7984 wrappers (`ERC7984ERC20Wrapper`) emit public amounts when entering or leaving confidential form. Rapid wrap -> send -> unwrap sequences can correlate amounts.
-- **Decoy send limitations**: `sendWithDecoys` hides which of 3 visible recipients received the non-zero transfer, provided decoy addresses are plausible real users; decoy recipients can decrypt their own 0-value leg and see they received 0.
-- **Claim links**: Once claimed, the link's creator and claimer can be correlated via `linkId` and timestamps. `secret` appears in claim calldata, which is safe against hijacking because `secretHash` commits to `recipient` and the claim is EIP-712 signed (note: this design requires knowing the intended recipient's address at link creation; fully anonymous bearer links would instead use an ephemeral signing keypair or commit-reveal).
-- **Balance proofs**: The verifier address, rung threshold, and timestamp are public. Repeated proofs across days can narrow a balance to a ladder band (slowed, not eliminated, by the rolling cooldowns). A proof is a point-in-time snapshot; the subject can move funds immediately afterward.
-- **Accountant delegation**: The delegation transaction on Zama's ACL publicly reveals `(delegator, delegate, contractAddress, expirationDate)` and covers only receipts created through `PocketRouter`.
-- **Events**: `PocketRouter` and `BalanceProofDesk` events contain only IDs, addresses, timestamps, rungs, and opaque `memoHash` values—never plaintext amounts, secrets, or cleartext proof booleans.
+- **Wrap / unwrap amounts**: Moving between public `USDCMock` and private `cUSDCMock` emits public amounts on BscScan.
+- **Addresses & timing**: Sender, recipient, decoy, verifier, relayer addresses, and block timestamps are public.
+- **Decoy sends**: Obscures which of 3 transfers carried funds, while decoy recipients can still decrypt their own `$0` receipt.
+- **Claim links**: Ephemeral keys and secrets stay strictly in `#fragment` (never sent to servers or posted in logs), while link IDs, creator, and claimer addresses become correlatable once claimed.
+- **Balance proofs**: Verifier address, chosen threshold rung, and timestamp are public; exact balance and yes/no answer stay encrypted.
+- **Accountant view**: Delegation transactions publicly show the accountant address and expiry while granting read-only decryption strictly for `PocketRouter` receipts (never `cUSDC` balance, never spending rights).
+- **Single-person exits & RPC IP**: Exiting alone exposes the unwrap amount on your address (pooled `FixedExitBatcher` is designed for Day 3 in `docs/TECHNICAL.md`), and wallet RPC providers can observe broadcast IP addresses.

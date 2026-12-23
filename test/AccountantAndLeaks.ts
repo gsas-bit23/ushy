@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { type Hex, decodeEventLog, keccak256, pad, stringToHex, toHex } from 'viem';
+import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 
 import { deploySuite, USD } from './helpers/fixture.js';
 
@@ -127,7 +128,13 @@ void describe('Accountant delegation & Event leak check', function () {
       const SEND_AMT = 1_337_421_987n;
       const DECOY_AMT = 2_468_135_791n;
       const LINK_AMT = 3_141_592_653n;
+      const OPEN_LINK_AMT = 1_122_334_455n;
+      const OPEN_RECLAIM_AMT = 556_677_889n;
       const CLAIM_SECRET = keccak256(stringToHex('ultra-distinct-secret-value-9999'));
+      const OPEN_EPHEMERAL_KEY = generatePrivateKey();
+      const OPEN_EPHEMERAL_ACCT = privateKeyToAccount(OPEN_EPHEMERAL_KEY);
+      const OPEN_RECLAIM_KEY = generatePrivateKey();
+      const OPEN_RECLAIM_ACCT = privateKeyToAccount(OPEN_RECLAIM_KEY);
 
       await f.fundAndApprove(f.alice, MINT_AMT);
 
@@ -167,6 +174,33 @@ void describe('Accountant delegation & Event leak check', function () {
         account: f.relayer.account,
       });
 
+      // 3b. Open bearer claim link create + relayed claim
+      const eOpen = await f.encryptAmount(OPEN_LINK_AMT, f.alice.account.address);
+      const openExp = (await f.blockTimestamp()) + 3_600n;
+      await f.router.write.createOpenClaimLink(
+        [OPEN_EPHEMERAL_ACCT.address, eOpen.externalEuint64, eOpen.inputProof, openExp],
+        { account: f.alice.account },
+      );
+      const openDeadline = (await f.blockTimestamp()) + 600n;
+      const openSig = await f.signOpenClaimLink(OPEN_EPHEMERAL_ACCT, {
+        openLinkId: 0n,
+        recipient: f.carol.account.address,
+        deadline: openDeadline,
+      });
+      await f.router.write.claimOpenLink([0n, f.carol.account.address, openDeadline, openSig], {
+        account: f.relayer.account,
+      });
+
+      // 3c. Open bearer claim link create + expire + reclaim
+      const eOpenReclaim = await f.encryptAmount(OPEN_RECLAIM_AMT, f.alice.account.address);
+      const openReclaimExp = (await f.blockTimestamp()) + 60n;
+      await f.router.write.createOpenClaimLink(
+        [OPEN_RECLAIM_ACCT.address, eOpenReclaim.externalEuint64, eOpenReclaim.inputProof, openReclaimExp],
+        { account: f.alice.account },
+      );
+      await f.advanceTime(61);
+      await f.router.write.reclaimExpiredOpenLink([1n], { account: f.alice.account });
+
       // 4. Balance proof
       await f.grantBalanceToDesk(f.alice);
       await f.desk.write.proveBalance([f.verifier1.account.address, 3], { account: f.alice.account });
@@ -176,7 +210,10 @@ void describe('Accountant delegation & Event leak check', function () {
       const deskLogs = await f.publicClient.getLogs({ address: f.desk.address, fromBlock: 0n });
       const tokenLogs = await f.publicClient.getLogs({ address: f.token.address, fromBlock: 0n });
 
-      assert.ok(routerLogs.length >= 8, 'expected PrivateSent, DecoyBatchSent, ClaimLinkCreated, ClaimLinkClaimed logs');
+      assert.ok(
+        routerLogs.length >= 13,
+        'expected PrivateSent, DecoyBatchSent, ClaimLink*, and OpenClaimLink* logs',
+      );
       assert.equal(deskLogs.length, 1, 'expected 1 BalanceProven log');
       assert.ok(tokenLogs.length >= 6, 'expected ERC-7984 ConfidentialTransfer/OperatorSet logs');
 
@@ -201,9 +238,13 @@ void describe('Accountant delegation & Event leak check', function () {
         SEND_AMT,
         DECOY_AMT,
         LINK_AMT,
-        MINT_AMT - SEND_AMT - DECOY_AMT - LINK_AMT,
+        OPEN_LINK_AMT,
+        OPEN_RECLAIM_AMT,
+        MINT_AMT - SEND_AMT - DECOY_AMT - LINK_AMT - OPEN_LINK_AMT,
       ].map((v) => toHex(v).slice(2).toLowerCase());
       sensitiveHexFragments.push(CLAIM_SECRET.slice(2).toLowerCase());
+      sensitiveHexFragments.push(OPEN_EPHEMERAL_KEY.slice(2).toLowerCase());
+      sensitiveHexFragments.push(OPEN_RECLAIM_KEY.slice(2).toLowerCase());
 
       const allLogs = [...routerLogs, ...deskLogs, ...tokenLogs];
       for (const log of allLogs) {

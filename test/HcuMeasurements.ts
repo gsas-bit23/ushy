@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { keccak256, pad, stringToHex } from 'viem';
+import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 
 import { deploySuite, USD } from './helpers/fixture.js';
 
@@ -83,7 +84,46 @@ void describe('HCU measurements (local mocked coprocessor)', function () {
       await f.router.write.reclaimExpired([2n], { account: f.alice.account }),
     );
 
-    // 5. BalanceProofDesk.proveBalance
+    // 5. createOpenClaimLink + claimOpenLink
+    const openSigner1 = privateKeyToAccount(generatePrivateKey());
+    const eOpen1 = await f.encryptAmount(120n * USD, f.alice.account.address);
+    const openExp1 = (await f.blockTimestamp()) + 3_600n;
+    await record(
+      'PocketRouter.createOpenClaimLink',
+      await f.router.write.createOpenClaimLink(
+        [openSigner1.address, eOpen1.externalEuint64, eOpen1.inputProof, openExp1],
+        { account: f.alice.account },
+      ),
+    );
+
+    const openDeadline = (await f.blockTimestamp()) + 600n;
+    const openSig = await f.signOpenClaimLink(openSigner1, {
+      openLinkId: 0n,
+      recipient: f.bob.account.address,
+      deadline: openDeadline,
+    });
+    await record(
+      'PocketRouter.claimOpenLink',
+      await f.router.write.claimOpenLink([0n, f.bob.account.address, openDeadline, openSig], {
+        account: f.relayer.account,
+      }),
+    );
+
+    // 6. reclaimExpiredOpenLink
+    const openSigner2 = privateKeyToAccount(generatePrivateKey());
+    const eOpen2 = await f.encryptAmount(40n * USD, f.alice.account.address);
+    const openExp2 = (await f.blockTimestamp()) + 60n;
+    await f.router.write.createOpenClaimLink(
+      [openSigner2.address, eOpen2.externalEuint64, eOpen2.inputProof, openExp2],
+      { account: f.alice.account },
+    );
+    await f.advanceTime(61);
+    await record(
+      'PocketRouter.reclaimExpiredOpenLink',
+      await f.router.write.reclaimExpiredOpenLink([1n], { account: f.alice.account }),
+    );
+
+    // 7. BalanceProofDesk.proveBalance
     await f.grantBalanceToDesk(f.alice);
     await record(
       'BalanceProofDesk.proveBalance',

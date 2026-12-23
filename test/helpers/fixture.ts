@@ -23,6 +23,14 @@ export const CLAIM_LINK_TYPES = {
   ],
 } as const;
 
+export const OPEN_CLAIM_LINK_TYPES = {
+  OpenClaimLink: [
+    { name: 'openLinkId', type: 'uint256' },
+    { name: 'recipient', type: 'address' },
+    { name: 'deadline', type: 'uint64' },
+  ],
+} as const;
+
 export async function deploySuite() {
   const connection = await network.create();
   const { fhevm, viem, provider } = connection;
@@ -249,6 +257,37 @@ export async function deploySuite() {
     });
   }
 
+  async function signOpenClaimLink(
+    signer: SignerLike,
+    params: {
+      openLinkId: bigint;
+      recipient: Address;
+      deadline: bigint;
+    },
+  ): Promise<Hex> {
+    const domain = {
+      name: 'PocketRouter',
+      version: '1',
+      chainId,
+      verifyingContract: router.address,
+    } as const;
+    if ('account' in signer) {
+      return signer.signTypedData({
+        account: signer.account,
+        domain,
+        types: OPEN_CLAIM_LINK_TYPES,
+        primaryType: 'OpenClaimLink',
+        message: params,
+      });
+    }
+    return signer.signTypedData({
+      domain,
+      types: OPEN_CLAIM_LINK_TYPES,
+      primaryType: 'OpenClaimLink',
+      message: params,
+    });
+  }
+
   return {
     connection,
     fhevm,
@@ -288,5 +327,6 @@ export async function deploySuite() {
     isHandleDelegated,
     grantBalanceToDesk,
     signClaimLink,
+    signOpenClaimLink,
   };
 }

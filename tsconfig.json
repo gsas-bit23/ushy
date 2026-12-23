@@ -9,5 +9,5 @@
     "types": ["node"],
     "verbatimModuleSyntax": true
   },
-  "exclude": ["node_modules", "cache", "dist"]
+  "exclude": ["node_modules", "cache", "dist", "web"]
 }

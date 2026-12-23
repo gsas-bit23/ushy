@@ -38,12 +38,25 @@ contract PocketRouter is ZamaBscConfig, EIP712, ReentrancyGuard {
         address claimedBy;
     }
 
+    struct OpenClaimLink {
+        address sender;
+        address claimSigner;
+        uint64 expiresAt;
+        bool claimed;
+        bool reclaimed;
+        euint64 amount;
+    }
+
     /// @notice Maximum lifetime allowed for a claim link.
     uint64 public constant MAX_LINK_TTL = 90 days;
 
     /// @notice EIP-712 typehash binding linkId, recipient, secret, recipient nonce, and signature deadline.
     bytes32 public constant CLAIM_TYPEHASH =
         keccak256("ClaimLink(uint256 linkId,address recipient,bytes32 secret,uint256 nonce,uint64 deadline)");
+
+    /// @notice EIP-712 typehash binding openLinkId, recipient, and signature deadline for open bearer claim links.
+    bytes32 public constant OPEN_CLAIM_TYPEHASH =
+        keccak256("OpenClaimLink(uint256 openLinkId,address recipient,uint64 deadline)");
 
     /// @notice Underlying ERC-7984 confidential token (e.g. cUSDCMock on BSC Testnet).
     IERC7984 public immutable token;
@@ -56,6 +69,9 @@ contract PocketRouter is ZamaBscConfig, EIP712, ReentrancyGuard {
     mapping(uint256 linkId => ClaimLink) private _links;
     mapping(address recipient => uint256) public claimNonces;
 
+    uint256 public nextOpenLinkId;
+    mapping(uint256 => OpenClaimLink) private _openClaimLinks;
+
     /// @dev Events carry IDs, addresses, timestamps, and opaque memo hashes only — never amounts or secrets.
     event PrivateSent(uint256 indexed receiptId, address indexed from, address indexed to, bytes32 memoHash);
     event DecoyBatchSent(address indexed from, uint256[3] receiptIds);
@@ -67,6 +83,19 @@ contract PocketRouter is ZamaBscConfig, EIP712, ReentrancyGuard {
         uint256 receiptId
     );
     event ClaimLinkReclaimed(uint256 indexed linkId, address indexed sender);
+    event OpenClaimLinkCreated(
+        uint256 indexed openLinkId,
+        address indexed sender,
+        address indexed claimSigner,
+        uint64 expiresAt
+    );
+    event OpenClaimLinkClaimed(
+        uint256 indexed openLinkId,
+        address indexed recipient,
+        address indexed relayer,
+        uint256 receiptId
+    );
+    event OpenClaimLinkReclaimed(uint256 indexed openLinkId, address indexed sender);
 
     error ZeroAddress();
     error SelfTransfer();
@@ -225,6 +254,93 @@ contract PocketRouter is ZamaBscConfig, EIP712, ReentrancyGuard {
         emit ClaimLinkReclaimed(linkId, link.sender);
     }
 
+    // -------------------------------------------------------------- open claim links
+
+    /// @notice Escrows encrypted tokens behind an ephemeral public `claimSigner` address (bearer link).
+    /// @dev No recipient address is needed at link creation. The ephemeral private key lives only in the
+    ///      shareable URL `#fragment` and signs `(openLinkId, recipient, deadline)` at claim time, preventing
+    ///      mempool hijacking or relayer recipient-swapping without ever posting a raw secret on-chain.
+    function createOpenClaimLink(
+        address claimSigner,
+        externalEuint64 encryptedAmount,
+        bytes calldata inputProof,
+        uint64 expiresAt
+    ) external nonReentrant returns (uint256 openLinkId) {
+        if (claimSigner == address(0)) revert ZeroAddress();
+        if (uint256(expiresAt) <= block.timestamp || uint256(expiresAt) > block.timestamp + MAX_LINK_TTL) {
+            revert InvalidTtl();
+        }
+
+        euint64 amount = FHE.fromExternal(encryptedAmount, inputProof);
+        FHE.allowTransient(amount, address(token));
+        euint64 transferred = token.confidentialTransferFrom(msg.sender, address(this), amount);
+
+        // Persist router and sender ACL on the escrowed ciphertext so claim/reclaim and sender reads work.
+        FHE.allowThis(transferred);
+        FHE.allow(transferred, msg.sender);
+
+        openLinkId = nextOpenLinkId++;
+        _openClaimLinks[openLinkId] = OpenClaimLink({
+            sender: msg.sender,
+            claimSigner: claimSigner,
+            expiresAt: expiresAt,
+            claimed: false,
+            reclaimed: false,
+            amount: transferred
+        });
+
+        emit OpenClaimLinkCreated(openLinkId, msg.sender, claimSigner, expiresAt);
+    }
+
+    /// @notice Claims an open bearer link directly (`msg.sender == recipient`) or via a gasless relayer
+    ///         (`msg.sender != recipient`) using an EIP-712 signature from the link's ephemeral `claimSigner`.
+    function claimOpenLink(
+        uint256 openLinkId,
+        address recipient,
+        uint64 deadline,
+        bytes calldata signature
+    ) external nonReentrant returns (uint256 receiptId) {
+        OpenClaimLink storage link = _openClaimLinks[openLinkId];
+        if (link.sender == address(0)) revert UnknownLink(openLinkId);
+        if (link.claimed) revert LinkAlreadyClaimed(openLinkId);
+        if (link.reclaimed) revert LinkAlreadyReclaimed(openLinkId);
+        if (block.timestamp > link.expiresAt) revert LinkExpired(openLinkId);
+        if (recipient == address(0)) revert ZeroAddress();
+        if (block.timestamp > deadline) revert SignatureExpired(deadline);
+
+        bytes32 digest = openClaimDigest(openLinkId, recipient, deadline);
+        // OpenZeppelin ECDSA.tryRecover enforces low-s malleability protection and rejects address(0).
+        (address recovered, ECDSA.RecoverError err, ) = ECDSA.tryRecover(digest, signature);
+        if (err != ECDSA.RecoverError.NoError || recovered != link.claimSigner) revert InvalidSignature();
+
+        // Effects before external token transfer.
+        link.claimed = true;
+
+        FHE.allowTransient(link.amount, address(token));
+        euint64 transferred = token.confidentialTransfer(recipient, link.amount);
+
+        receiptId = _recordReceipt(link.sender, recipient, transferred, bytes32(0));
+        emit OpenClaimLinkClaimed(openLinkId, recipient, msg.sender, receiptId);
+    }
+
+    /// @notice Returns escrowed funds for an expired open claim link to its original sender.
+    function reclaimExpiredOpenLink(uint256 openLinkId) external nonReentrant {
+        OpenClaimLink storage link = _openClaimLinks[openLinkId];
+        if (link.sender == address(0)) revert UnknownLink(openLinkId);
+        if (link.sender != msg.sender) revert NotLinkSender();
+        if (link.claimed) revert LinkAlreadyClaimed(openLinkId);
+        if (link.reclaimed) revert LinkAlreadyReclaimed(openLinkId);
+        if (block.timestamp <= link.expiresAt) revert LinkNotExpired(openLinkId);
+
+        // Effects before interaction.
+        link.reclaimed = true;
+
+        FHE.allowTransient(link.amount, address(token));
+        token.confidentialTransfer(link.sender, link.amount);
+
+        emit OpenClaimLinkReclaimed(openLinkId, link.sender);
+    }
+
     // ------------------------------------------------------------------------- views
 
     function receiptOf(uint256 receiptId) external view returns (Receipt memory) {
@@ -253,6 +369,18 @@ contract PocketRouter is ZamaBscConfig, EIP712, ReentrancyGuard {
         return _links[linkId];
     }
 
+    function getOpenClaimLink(
+        uint256 openLinkId
+    )
+        external
+        view
+        returns (address sender, address claimSigner, uint64 expiresAt, bool claimed, bool reclaimed)
+    {
+        OpenClaimLink storage link = _openClaimLinks[openLinkId];
+        if (link.sender == address(0)) revert UnknownLink(openLinkId);
+        return (link.sender, link.claimSigner, link.expiresAt, link.claimed, link.reclaimed);
+    }
+
     /// @notice Computes the recipient-bound secret hash expected by `createClaimLink`.
     function computeSecretHash(bytes32 secret, address recipient) external pure returns (bytes32) {
         return keccak256(abi.encode(secret, recipient));
@@ -267,6 +395,16 @@ contract PocketRouter is ZamaBscConfig, EIP712, ReentrancyGuard {
         uint64 deadline
     ) public view returns (bytes32) {
         bytes32 structHash = keccak256(abi.encode(CLAIM_TYPEHASH, linkId, recipient, secret, nonce, deadline));
+        return _hashTypedDataV4(structHash);
+    }
+
+    /// @notice Computes the EIP-712 digest signed by `claimSigner` for `claimOpenLink`.
+    function openClaimDigest(
+        uint256 openLinkId,
+        address recipient,
+        uint64 deadline
+    ) public view returns (bytes32) {
+        bytes32 structHash = keccak256(abi.encode(OPEN_CLAIM_TYPEHASH, openLinkId, recipient, deadline));
         return _hashTypedDataV4(structHash);
     }
 
