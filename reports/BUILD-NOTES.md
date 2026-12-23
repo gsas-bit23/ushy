@@ -1,5 +1,7 @@
 # Build Notes — `bnb-private-account`
 
+> **Product name:** Ushy (chosen by Mateen, Dec 23 2026). The folder, package (`bnb-private-account`) and contract names stay neutral/working names.
+
 Local-only smart contract build and verification report. No testnet or mainnet transactions were broadcast, no remote repositories were configured or pushed to, and no secrets were accessed or committed.
 
 ---

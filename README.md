@@ -1,5 +1,7 @@
 # bnb-private-account
 
+> **Product name:** Ushy (chosen by Mateen, Dec 23 2026). The folder, package (`bnb-private-account`) and contract names stay neutral/working names.
+
 Local-only Solidity smart contracts and mocked fhEVM test suite for a personal confidential token account with selective disclosure on BNB Smart Chain (Zama fhEVM `ZamaBscConfig`, chains `56` / `97` / `31337`).
 
 > **Scope note:** This repository is built and verified strictly locally against the mocked fhEVM coprocessor. No testnet or mainnet deployment has been executed from this workspace.
