@@ -108,9 +108,9 @@ export function LandingFooter() {
             </div>
 
             {/* Positive privacy note with a link to the full on-chain breakdown */}
-            <p className="mx-auto mt-9 flex max-w-2xl flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 text-xs leading-relaxed text-white/65 sm:text-[13px]">
-              <span className="inline-flex items-center gap-2">
-                <Lock className="h-3.5 w-3.5 shrink-0 text-[#10B981]" aria-hidden="true" />
+            <p className="mx-auto mt-9 flex max-w-3xl flex-col items-center justify-center gap-y-1.5 text-xs leading-relaxed text-white/65 sm:text-[13px] lg:max-w-none lg:flex-row lg:gap-x-3">
+              <span className="inline-flex items-start gap-2 sm:items-center">
+                <Lock className="mt-[3px] h-3.5 w-3.5 shrink-0 text-[#10B981] sm:mt-0" aria-hidden="true" />
                 <span>Powered by Zama FHE · Transfer amounts, balances, proof results, and claim secrets stay encrypted on-chain.</span>
               </span>
               <Link
