@@ -1,6 +1,7 @@
 'use client';
 
-import { motion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
+import { motion, useInView, useReducedMotion, type Variants } from 'motion/react';
 
 export interface GasChartRow {
   step: string;
@@ -23,7 +24,43 @@ interface GasComparisonChartProps {
 const SAME_RUNG_TRUE_STEP = 'BalanceProofDesk.proveBalance (controlled true, rung 3, cold)';
 const SAME_RUNG_FALSE_STEP = 'BalanceProofDesk.proveBalance (controlled false, rung 3, cold)';
 
+const EASE = [0.22, 1, 0.36, 1] as const;
+
+/**
+ * Reveal trigger for a whole chart card.
+ * Shows when any part of the card enters the viewport, and also when the card has
+ * already been scrolled past (e.g. anchor jumps, restored scroll position, fast
+ * flicks), so no bar can be left empty. Under reduced motion everything is shown
+ * immediately in its final state.
+ */
+function useCardReveal<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const inView = useInView(ref, { once: true, amount: 'some' });
+  const prefersReducedMotion = useReducedMotion();
+  const [scrolledPast, setScrolledPast] = useState(false);
+
+  useEffect(() => {
+    if (inView || scrolledPast) return;
+    const check = () => {
+      const el = ref.current;
+      if (el && el.getBoundingClientRect().bottom <= 0) setScrolledPast(true);
+    };
+    check();
+    window.addEventListener('scroll', check, { passive: true });
+    window.addEventListener('resize', check);
+    return () => {
+      window.removeEventListener('scroll', check);
+      window.removeEventListener('resize', check);
+    };
+  }, [inView, scrolledPast]);
+
+  return { ref, show: inView || scrolledPast || Boolean(prefersReducedMotion) };
+}
+
 export function GasComparisonChart({ rows, sameRungComparison }: GasComparisonChartProps) {
+  const mainReveal = useCardReveal<HTMLDivElement>();
+  const pairReveal = useCardReveal<HTMLDivElement>();
+
   if (rows.length === 0) return null;
 
   const maxGas = Math.max(...rows.map((r) => r.gasUsed), 1);
@@ -35,6 +72,23 @@ export function GasComparisonChart({ rows, sameRungComparison }: GasComparisonCh
   const pairMaxGas = showSameRungHighlight
     ? Math.max(sameRungComparison!.coldTrueGas, sameRungComparison!.coldFalseGas, 1)
     : 1;
+
+  const mainList: Variants = {
+    hidden: {},
+    show: { transition: { staggerChildren: 0.035 } },
+  };
+  const pairList: Variants = {
+    hidden: {},
+    show: { transition: { staggerChildren: 0.12, delayChildren: 0.1 } },
+  };
+  const mainBar = (ratio: number): Variants => ({
+    hidden: { scaleX: 0 },
+    show: { scaleX: ratio, transition: { duration: 0.65, ease: EASE } },
+  });
+  const pairBar = (ratio: number): Variants => ({
+    hidden: { scaleX: 0 },
+    show: { scaleX: ratio, transition: { duration: 0.7, ease: EASE } },
+  });
 
   return (
     <div className="space-y-4">
@@ -61,8 +115,15 @@ export function GasComparisonChart({ rows, sameRungComparison }: GasComparisonCh
           </div>
         </div>
 
-        <div className="mt-4 space-y-2.5">
-          {rows.map((row, idx) => {
+        {/* One parent trigger for the whole bar list so every bar animates in together */}
+        <motion.div
+          ref={mainReveal.ref}
+          className="mt-4 space-y-2.5"
+          variants={mainList}
+          initial="hidden"
+          animate={mainReveal.show ? 'show' : 'hidden'}
+        >
+          {rows.map((row) => {
             const ratio = Math.max(row.gasUsed / maxGas, 0.015);
             const isProofPair = row.step === SAME_RUNG_TRUE_STEP || row.step === SAME_RUNG_FALSE_STEP;
 
@@ -89,20 +150,13 @@ export function GasComparisonChart({ rows, sameRungComparison }: GasComparisonCh
                           ? 'bg-sage-dark'
                           : 'bg-sage/85'
                     }`}
-                    initial={{ scaleX: 0 }}
-                    whileInView={{ scaleX: ratio }}
-                    viewport={{ once: true, amount: 0.15 }}
-                    transition={{
-                      duration: 0.65,
-                      delay: idx * 0.035,
-                      ease: [0.22, 1, 0.36, 1],
-                    }}
+                    variants={mainBar(ratio)}
                   />
                 </div>
               </div>
             );
           })}
-        </div>
+        </motion.div>
       </div>
 
       {/* Highlighted same-rung Balance Proof comparison (controlled true vs false) */}
@@ -122,11 +176,18 @@ export function GasComparisonChart({ rows, sameRungComparison }: GasComparisonCh
             </span>
           </div>
 
-          <div className="mt-4 space-y-3">
+          {/* One parent trigger so the true/false pair always animates together */}
+          <motion.div
+            ref={pairReveal.ref}
+            className="mt-4 space-y-3"
+            variants={pairList}
+            initial="hidden"
+            animate={pairReveal.show ? 'show' : 'hidden'}
+          >
             {[
               { label: trueRow.step, gas: sameRungComparison.coldTrueGas, tag: 'Controlled true' },
               { label: falseRow.step, gas: sameRungComparison.coldFalseGas, tag: 'Controlled false' },
-            ].map((item, idx) => (
+            ].map((item) => (
               <div key={item.label} className="space-y-1.5">
                 <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
                   <span className="font-medium text-ink">
@@ -139,19 +200,12 @@ export function GasComparisonChart({ rows, sameRungComparison }: GasComparisonCh
                 <div className="h-3 w-full overflow-hidden rounded-full bg-surface">
                   <motion.div
                     className="h-full w-full origin-left rounded-full bg-sage"
-                    initial={{ scaleX: 0 }}
-                    whileInView={{ scaleX: item.gas / pairMaxGas }}
-                    viewport={{ once: true, amount: 0.25 }}
-                    transition={{
-                      duration: 0.7,
-                      delay: 0.1 + idx * 0.12,
-                      ease: [0.22, 1, 0.36, 1],
-                    }}
+                    variants={pairBar(item.gas / pairMaxGas)}
                   />
                 </div>
               </div>
             ))}
-          </div>
+          </motion.div>
         </div>
       )}
     </div>
