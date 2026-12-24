@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, type CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 
 export type UshyLogoVariant = 'emerald' | 'mono-white' | 'mono-black';
 export type UshyLogoSurface = 'dark' | 'light';
@@ -27,8 +27,9 @@ const MARK_FILL: Record<UshyLogoVariant, string> = {
 
 /**
  * Ushy Option A — Folded Pocket flat grid-built brand mark.
- * Uses React useId() for its SVG mask so multiple instances on the same page
- * never collide on mask IDs.
+ * Drawn as two plain filled paths (pocket body + folded corner flap) separated
+ * by the diagonal fold gap, with no SVG mask, so the fold stays visible even
+ * when a browser force-dark mode recolors mask contents.
  */
 export function UshyLogo({
   size = 28,
@@ -39,7 +40,6 @@ export function UshyLogo({
   style,
   title,
 }: UshyLogoProps) {
-  const maskId = useId();
   const fill = MARK_FILL[variant];
   const wordmarkColor = surface === 'dark' ? '#FFFFFF' : '#09090B';
 
@@ -56,13 +56,11 @@ export function UshyLogo({
       aria-hidden={markOnly && title ? undefined : true}
     >
       {markOnly && title ? <title>{title}</title> : null}
-      <mask id={maskId}>
-        <rect width="64" height="64" fill="white" />
-        <path d="M24 10 H30 L47 27 H54 V32 H45 L24 11 Z" fill="black" />
-      </mask>
-      <g fill={fill} mask={`url(#${maskId})`}>
-        <path d="M10 10 H54 V40 A14 14 0 0 1 40 54 H24 A14 14 0 0 1 10 40 Z" />
-      </g>
+      <path
+        d="M10 10 H24 V11 L45 32 H54 V40 A14 14 0 0 1 40 54 H24 A14 14 0 0 1 10 40 Z"
+        fill={fill}
+      />
+      <path d="M30 10 H54 V27 H47 Z" fill={fill} />
     </svg>
   );
 

@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { AppShell } from '@/components/AppShell';
@@ -21,6 +21,11 @@ export const metadata: Metadata = {
   title: 'Ushy — Quiet Private Money on BNB Smart Chain',
   description:
     'Keep your balances and transfers private, share claim links without exposing amounts, and prove you can cover a payment without showing your full wallet.',
+};
+
+export const viewport: Viewport = {
+  colorScheme: 'only light',
+  themeColor: '#09090B',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

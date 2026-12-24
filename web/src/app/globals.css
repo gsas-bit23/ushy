@@ -20,6 +20,12 @@
   --font-mono: var(--font-geist-mono), "Geist Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
+/* Ushy is a light-only design: opt out of browser auto/force dark inversion (Chromium Auto Dark, some mobile browsers). */
+:root,
+html {
+  color-scheme: only light;
+}
+
 html {
   scroll-behavior: smooth;
   overflow-x: clip;
@@ -120,5 +126,161 @@ body {
   }
   .ushy-card-interactive:hover {
     transform: none;
+  }
+}
+
+/* Fallbacks for older engines without oklab() (e.g. Chromium < 111). Tailwind v4 emits
+   opacity-modified theme/hex colors as bare oklab(); these rgba() values equal the same
+   source hex + alpha, and only apply when oklab() is unsupported, so modern rendering is unchanged. */
+@supports not (color: oklab(0% 0 0)) {
+  .border-amber-ink\/15 {
+    border-color: rgba(154, 91, 19, .15);
+  }
+  .border-amber-ink\/20 {
+    border-color: rgba(154, 91, 19, .2);
+  }
+  .border-amber-ink\/25 {
+    border-color: rgba(154, 91, 19, .25);
+  }
+  .border-amber-ink\/30 {
+    border-color: rgba(154, 91, 19, .3);
+  }
+  .border-amber-ink\/35 {
+    border-color: rgba(154, 91, 19, .35);
+  }
+  .border-border-soft\/70 {
+    border-color: rgba(228, 230, 227, .7);
+  }
+  .border-border-soft\/90 {
+    border-color: rgba(228, 230, 227, .9);
+  }
+  .border-ink\/20 {
+    border-color: rgba(9, 9, 11, .2);
+  }
+  .border-sage\/20 {
+    border-color: rgba(15, 143, 103, .2);
+  }
+  .border-sage\/25 {
+    border-color: rgba(15, 143, 103, .25);
+  }
+  .border-sage\/30 {
+    border-color: rgba(15, 143, 103, .3);
+  }
+  .border-sage\/40 {
+    border-color: rgba(15, 143, 103, .4);
+  }
+  .bg-\[\#10B981\]\/50 {
+    background-color: rgba(16, 185, 129, .5);
+  }
+  .bg-\[\#09090B\]\/40 {
+    background-color: rgba(9, 9, 11, .4);
+  }
+  .bg-\[\#09090B\]\/55 {
+    background-color: rgba(9, 9, 11, .55);
+  }
+  .bg-amber-soft\/35 {
+    background-color: rgba(254, 246, 231, .35);
+  }
+  .bg-amber-soft\/50 {
+    background-color: rgba(254, 246, 231, .5);
+  }
+  .bg-amber-soft\/75 {
+    background-color: rgba(254, 246, 231, .75);
+  }
+  .bg-amber-soft\/80 {
+    background-color: rgba(254, 246, 231, .8);
+  }
+  .bg-ink-muted\/40 {
+    background-color: rgba(92, 99, 95, .4);
+  }
+  .bg-obsidian\/95 {
+    background-color: rgba(9, 9, 11, .95);
+  }
+  .bg-sage-soft\/45 {
+    background-color: rgba(232, 247, 241, .45);
+  }
+  .bg-sage-soft\/65 {
+    background-color: rgba(232, 247, 241, .65);
+  }
+  .bg-sage-soft\/70 {
+    background-color: rgba(232, 247, 241, .7);
+  }
+  .bg-sage-soft\/75 {
+    background-color: rgba(232, 247, 241, .75);
+  }
+  .bg-sage-soft\/80 {
+    background-color: rgba(232, 247, 241, .8);
+  }
+  .bg-sage-soft\/85 {
+    background-color: rgba(232, 247, 241, .85);
+  }
+  .bg-sage\/45 {
+    background-color: rgba(15, 143, 103, .45);
+  }
+  .bg-surface-muted\/65 {
+    background-color: rgba(235, 237, 233, .65);
+  }
+  .bg-surface-muted\/70 {
+    background-color: rgba(235, 237, 233, .7);
+  }
+  .from-\[\#09090B\]\/78 {
+    --tw-gradient-from: rgba(9, 9, 11, .78);
+  }
+  .from-\[\#09090B\]\/92 {
+    --tw-gradient-from: rgba(9, 9, 11, .92);
+  }
+  .from-\[\#F7F8F7\]\/95 {
+    --tw-gradient-from: rgba(247, 248, 247, .95);
+  }
+  .via-\[\#09090B\]\/62 {
+    --tw-gradient-via: rgba(9, 9, 11, .62);
+  }
+  .via-\[\#09090B\]\/68 {
+    --tw-gradient-via: rgba(9, 9, 11, .68);
+  }
+  .via-\[\#F7F8F7\]\/60 {
+    --tw-gradient-via: rgba(247, 248, 247, .6);
+  }
+  .to-\[\#09090B\]\/15 {
+    --tw-gradient-to: rgba(9, 9, 11, .15);
+  }
+  .to-\[\#09090B\]\/45 {
+    --tw-gradient-to: rgba(9, 9, 11, .45);
+  }
+  .to-\[\#09090B\]\/92 {
+    --tw-gradient-to: rgba(9, 9, 11, .92);
+  }
+  .text-ink-muted\/85 {
+    color: rgba(92, 99, 95, .85);
+  }
+  .text-sage-dark\/85 {
+    color: rgba(11, 116, 84, .85);
+  }
+  .ring-amber-ink\/20 {
+    --tw-ring-color: rgba(154, 91, 19, .2);
+  }
+  .placeholder\:text-ink-muted\/60::placeholder {
+    color: rgba(92, 99, 95, .6);
+  }
+  .hover\:border-\[\#09090B\]\/25:hover,.hover\:border-ink\/25:hover {
+    border-color: rgba(9, 9, 11, .25);
+  }
+  .hover\:border-ink\/30:hover {
+    border-color: rgba(9, 9, 11, .3);
+  }
+  .hover\:border-sage\/40:hover {
+    border-color: rgba(15, 143, 103, .4);
+  }
+  .hover\:bg-amber-soft\/80:hover {
+    background-color: rgba(254, 246, 231, .8);
+  }
+  .hover\:bg-ink\/85:hover {
+    background-color: rgba(9, 9, 11, .85);
+  }
+  .hover\:bg-sage\/20:hover {
+    background-color: rgba(15, 143, 103, .2);
+  }
+  .focus\:border-ink\/40:focus {
+    border-color: rgba(9, 9, 11, .4);
   }
 }
