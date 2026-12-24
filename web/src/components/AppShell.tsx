@@ -97,8 +97,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       <header
         className={`fixed inset-x-0 top-0 z-40 transition-all duration-300 ushy-ease ${
           darkHeader
-            ? 'border-b border-white/[0.06] bg-obsidian/45 text-[#F5F6F4] backdrop-blur-md'
-            : 'border-b border-border-soft/90 bg-white/80 text-ink backdrop-blur-xl backdrop-saturate-[1.8]'
+            ? 'border-b border-white/[0.07] bg-[#09090B]/40 text-white backdrop-blur-md'
+            : 'border-b border-border-soft/90 bg-white/85 text-[#09090B] backdrop-blur-xl backdrop-saturate-[1.8]'
         }`}
       >
         <div
@@ -108,23 +108,20 @@ export function AppShell({ children }: { children: ReactNode }) {
         >
           {/* Left: Brand mark + Nav */}
           <div className="flex items-center gap-7">
-            <Link href="/" className="group flex items-center gap-2.5">
+            <Link href="/" className="group flex items-center" aria-label="Ushy home">
               <motion.span
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.94 }}
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.96 }}
                 transition={NAV_PILL_SPRING}
-                className="relative flex h-8 w-8 items-center justify-center"
-                aria-hidden="true"
+                className="inline-flex items-center"
               >
-                <UshyLogo size={32} variant={darkHeader ? 'dark' : 'light'} className="h-8 w-8 rounded-[9px]" />
+                <UshyLogo
+                  size={28}
+                  variant="emerald"
+                  surface={darkHeader ? 'dark' : 'light'}
+                  markOnly={false}
+                />
               </motion.span>
-              <span
-                className={`text-[17px] font-semibold tracking-[-0.03em] transition-colors ${
-                  darkHeader ? 'text-[#F5F6F4]' : 'text-ink'
-                }`}
-              >
-                Ushy
-              </span>
             </Link>
 
             <nav className="hidden items-center gap-0.5 md:flex" aria-label="Primary navigation">

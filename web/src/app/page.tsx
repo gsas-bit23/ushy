@@ -36,7 +36,7 @@ export default function LandingPage() {
 
   return (
     <div className="w-full">
-      <LandingHero />
+      <LandingHero data={benchmark} />
       <ProofStrip data={benchmark} />
       <FeatureShowcases data={benchmark} />
       <LandingFooter />

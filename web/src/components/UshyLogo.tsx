@@ -1,54 +1,91 @@
-import type { CSSProperties } from 'react';
+'use client';
 
-export type UshyLogoVariant = 'light' | 'dark';
+import { useId, type CSSProperties } from 'react';
+
+export type UshyLogoVariant = 'emerald' | 'mono-white' | 'mono-black';
+export type UshyLogoSurface = 'dark' | 'light';
 
 interface UshyLogoProps {
-  /** Rendered width/height in px. Defaults to 32. */
+  /** Rendered width/height of the mark in px. Defaults to 28. */
   size?: number;
-  /** Surface the logo sits on: 'light' (solid tile) or 'dark' (tile gets a subtle rim). */
+  /** Fill colorway for the flat Folded Pocket mark. Defaults to 'emerald'. */
   variant?: UshyLogoVariant;
+  /** Surface color behind the lockup; controls wordmark ink when markOnly is false. */
+  surface?: UshyLogoSurface;
+  /** When true (default), renders only the flat Folded Pocket SVG mark. When false, renders mark + Geist SemiBold wordmark lockup. */
+  markOnly?: boolean;
   className?: string;
   style?: CSSProperties;
   title?: string;
 }
 
+const MARK_FILL: Record<UshyLogoVariant, string> = {
+  emerald: '#10B981',
+  'mono-white': '#FFFFFF',
+  'mono-black': '#09090B',
+};
+
 /**
- * Ushy brand mark: an obsidian squircle holding a tucked pocket shaped like a
- * shy "U", closed by an inward-curved flap, with an emerald privacy dot kept
- * inside the pocket. Pure vector paths (no text).
+ * Ushy Option A — Folded Pocket flat grid-built brand mark.
+ * Uses React useId() for its SVG mask so multiple instances on the same page
+ * never collide on mask IDs.
  */
-export function UshyLogo({ size = 32, variant = 'light', className, style, title }: UshyLogoProps) {
-  return (
+export function UshyLogo({
+  size = 28,
+  variant = 'emerald',
+  surface = 'dark',
+  markOnly = true,
+  className,
+  style,
+  title,
+}: UshyLogoProps) {
+  const maskId = useId();
+  const fill = MARK_FILL[variant];
+  const wordmarkColor = surface === 'dark' ? '#FFFFFF' : '#09090B';
+
+  const mark = (
     <svg
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 64 64"
       width={size}
       height={size}
-      fill="none"
-      className={className}
-      style={style}
-      role={title ? 'img' : undefined}
-      aria-label={title}
-      aria-hidden={title ? undefined : true}
+      className={markOnly ? className : 'shrink-0'}
+      style={markOnly ? style : undefined}
+      role={markOnly && title ? 'img' : undefined}
+      aria-label={markOnly ? title : undefined}
+      aria-hidden={markOnly && title ? undefined : true}
     >
-      {title ? <title>{title}</title> : null}
-      <rect width="64" height="64" rx="16" fill="#0A0B0D" />
-      {variant === 'dark' ? (
-        <rect x="1" y="1" width="62" height="62" rx="15" stroke="#FFFFFF" strokeOpacity="0.18" strokeWidth="2" />
-      ) : null}
-      {/* Inward-curved flap / visor closing the pocket */}
-      <path
-        d="M14 17C20 17 25.5 22 32 22C38.5 22 44 17 50 17V22.5C44 22.5 38.5 27.5 32 27.5C25.5 27.5 20 22.5 14 22.5Z"
-        fill="#F5F6F4"
-      />
-      {/* Pocket body shaped like a tucked "U" */}
-      <path
-        fillRule="evenodd"
-        d="M17.5 28.5H46.5V36.5C46.5 44.8 40.1 51 32 51C23.9 51 17.5 44.8 17.5 36.5Z M23.5 33.5V36.3C23.5 41.3 27.2 45 32 45C36.8 45 40.5 41.3 40.5 36.3V33.5Z"
-        fill="#F5F6F4"
-      />
-      {/* Emerald privacy dot kept inside the pocket */}
-      <circle cx="32" cy="36.5" r="3.6" fill="#10B981" />
+      {markOnly && title ? <title>{title}</title> : null}
+      <mask id={maskId}>
+        <rect width="64" height="64" fill="white" />
+        <path d="M24 10 H30 L47 27 H54 V32 H45 L24 11 Z" fill="black" />
+      </mask>
+      <g fill={fill} mask={`url(#${maskId})`}>
+        <path d="M10 10 H54 V40 A14 14 0 0 1 40 54 H24 A14 14 0 0 1 10 40 Z" />
+      </g>
     </svg>
+  );
+
+  if (markOnly) {
+    return mark;
+  }
+
+  return (
+    <span
+      className={`inline-flex items-center gap-2.5 select-none ${className ?? ''}`}
+      style={style}
+      aria-label={title}
+    >
+      {mark}
+      <span
+        className="font-sans font-semibold tracking-[-0.03em] leading-none transition-colors"
+        style={{
+          color: wordmarkColor,
+          fontSize: Math.round(size * 0.64),
+        }}
+      >
+        Ushy
+      </span>
+    </span>
   );
 }

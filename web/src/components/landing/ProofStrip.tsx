@@ -42,7 +42,6 @@ function CountUpNumber({
     const start = performance.now();
     const tick = (now: number) => {
       const progress = Math.min((now - start) / duration, 1);
-      // ease-out cubic
       const eased = 1 - Math.pow(1 - progress, 3);
       setDisplay(target * eased);
       if (progress < 1) {
@@ -72,9 +71,10 @@ function CountUpNumber({
 export function ProofStrip({ data }: { data: LandingBenchmarkSummary }) {
   const stripRef = useRef<HTMLDivElement>(null);
   const inView = useInView(stripRef, { once: true, amount: 'some' });
+  const ratioRounded = Math.round(data.sendPrivateGasRatioVsErc20);
 
   return (
-    <section className="border-b border-border-soft bg-white py-16 sm:py-20">
+    <section className="border-b border-border-soft bg-white py-20 sm:py-24">
       <div ref={stripRef} className="mx-auto max-w-[1240px] px-4 sm:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-10">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">
@@ -84,7 +84,7 @@ export function ProofStrip({ data }: { data: LandingBenchmarkSummary }) {
             href="/benchmarks/latest-bsc-testnet.json"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted transition-colors hover:text-ink"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted transition-colors hover:text-[#09090B]"
           >
             <FileJson className="h-3.5 w-3.5 text-sage" />
             <span>Read raw benchmark JSON</span>
@@ -93,86 +93,84 @@ export function ProofStrip({ data }: { data: LandingBenchmarkSummary }) {
         </div>
 
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          {/* Stat 1 */}
+          {/* Metric 1: 0 plaintext amount leaks */}
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }}
             transition={{ duration: 0.7, delay: 0, ease: EXPO_OUT }}
             className="border-t border-border-soft pt-6"
           >
-            <p className="text-4xl font-semibold tracking-[-0.04em] text-ink sm:text-5xl">
+            <p className="text-4xl font-semibold tracking-[-0.045em] text-[#09090B] sm:text-5xl">
               <CountUpNumber target={data.confidentialTxsWithPlaintextAmountLeak} active={inView} />
             </p>
-            <p className="mt-2.5 text-sm font-semibold text-ink">Plaintext amounts leaked</p>
+            <p className="mt-2.5 text-sm font-semibold text-[#09090B]">Plaintext amount leaks</p>
             <p className="mt-1 text-xs leading-relaxed text-ink-muted">
               Verified across{' '}
-              <span className="font-mono font-medium text-ink">
+              <span className="font-mono font-medium text-[#09090B]">
                 <CountUpNumber target={data.totalBenchmarkTransactions} active={inView} />
               </span>{' '}
-              live BSC Testnet transactions (inputs &amp; receipt logs).
+              live chain 97 transactions (inputs &amp; receipt logs).
             </p>
           </motion.div>
 
-          {/* Stat 2 */}
+          {/* Metric 2: 460,752 equal gas on true & false proofs */}
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }}
             transition={{ duration: 0.7, delay: 0.08, ease: EXPO_OUT }}
             className="border-t border-border-soft pt-6"
           >
-            <p className="text-4xl font-semibold tracking-[-0.04em] text-ink sm:text-5xl">
-              <CountUpNumber target={data.sameRungDeltaGas} suffix=" gas" active={inView} />
+            <p className="text-4xl font-semibold tracking-[-0.045em] text-[#09090B] sm:text-5xl">
+              <CountUpNumber target={data.sameRungColdTrueGas} active={inView} />
             </p>
-            <p className="mt-2.5 text-sm font-semibold text-ink">True vs false proof delta</p>
+            <p className="mt-2.5 text-sm font-semibold text-[#09090B]">Equal gas on true &amp; false proofs</p>
             <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-              Same-threshold proof measured dead-equal:{' '}
-              <span className="font-mono text-ink">
-                {data.sameRungColdTrueGas.toLocaleString('en-US')}
+              <span className="font-mono font-semibold text-sage-dark">
+                {data.sameRungDeltaGas} gas delta
               </span>{' '}
-              vs{' '}
-              <span className="font-mono text-ink">
-                {data.sameRungColdFalseGas.toLocaleString('en-US')}
-              </span>{' '}
-              gas.
+              on controlled rung {data.sameRungComparison.rung} (
+              {data.sameRungColdTrueGas.toLocaleString('en-US')} vs{' '}
+              {data.sameRungColdFalseGas.toLocaleString('en-US')}).
             </p>
           </motion.div>
 
-          {/* Stat 3 */}
+          {/* Metric 3: 836,107 private send gas (16x public ERC-20) */}
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }}
             transition={{ duration: 0.7, delay: 0.16, ease: EXPO_OUT }}
             className="border-t border-border-soft pt-6"
           >
-            <p className="text-4xl font-semibold tracking-[-0.04em] text-ink sm:text-5xl">
-              <CountUpNumber
-                target={data.approxConfirmSec}
-                decimals={1}
-                prefix="~"
-                suffix=" s"
-                active={inView}
-              />
+            <p className="text-4xl font-semibold tracking-[-0.045em] text-[#09090B] sm:text-5xl">
+              <CountUpNumber target={data.sendPrivateGasUsed} active={inView} />
             </p>
-            <p className="mt-2.5 text-sm font-semibold text-ink">BSC Testnet confirmation</p>
+            <p className="mt-2.5 text-sm font-semibold text-[#09090B]">Private send gas</p>
             <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-              Measured submit-to-mined window of{' '}
-              <span className="font-mono text-ink">{data.confirmRangeLabel}</span> on live chain 97.
+              <span className="font-mono font-medium text-[#09090B]">{ratioRounded}×</span> public ERC-20
+              baseline ({data.baselineErc20GasUsed.toLocaleString('en-US')} gas) with zero amount exposure.
             </p>
           </motion.div>
 
-          {/* Stat 4 */}
+          {/* Metric 4: ~4.1s median BSC Testnet confirmation */}
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }}
             transition={{ duration: 0.7, delay: 0.24, ease: EXPO_OUT }}
             className="border-t border-border-soft pt-6"
           >
-            <p className="font-mono text-3xl font-semibold tracking-[-0.04em] text-sage sm:text-[38px] sm:leading-[1.15]">
-              exact_match
+            <p className="text-4xl font-semibold tracking-[-0.045em] text-[#09090B] sm:text-5xl">
+              <CountUpNumber
+                target={data.medianConfirmSec}
+                decimals={1}
+                prefix="~"
+                suffix="s"
+                active={inView}
+              />
             </p>
-            <p className="mt-2.5 text-sm font-semibold text-ink">Verified source on Sourcify</p>
+            <p className="mt-2.5 text-sm font-semibold text-[#09090B]">Median BSC Testnet confirmation</p>
             <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-              PocketRouter &amp; BalanceProofDesk bytecode independently verified on chain 97.
+              Measured submit-to-mined window of{' '}
+              <span className="font-mono text-[#09090B]">{data.confirmRangeLabel}</span> on chain 97.
             </p>
           </motion.div>
         </div>
@@ -184,29 +182,29 @@ export function ProofStrip({ data }: { data: LandingBenchmarkSummary }) {
             href={SOURCIFY_POCKET_ROUTER_URL}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-full border border-border-soft bg-canvas px-3.5 py-1.5 font-medium text-ink transition-colors hover:border-ink/25 hover:bg-surface-muted"
+            className="inline-flex items-center gap-1.5 rounded-full border border-border-soft bg-[#FAFAFA] px-3.5 py-1.5 font-medium text-[#09090B] transition-colors hover:border-[#09090B]/25 hover:bg-surface-muted"
           >
             <CheckCircle2 className="h-3.5 w-3.5 text-sage" />
-            <span>Sourcify · PocketRouter</span>
+            <span>Sourcify · PocketRouter (exact_match)</span>
             <ArrowUpRight className="h-3 w-3 text-ink-muted" />
           </a>
           <a
             href={SOURCIFY_PROOF_DESK_URL}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-full border border-border-soft bg-canvas px-3.5 py-1.5 font-medium text-ink transition-colors hover:border-ink/25 hover:bg-surface-muted"
+            className="inline-flex items-center gap-1.5 rounded-full border border-border-soft bg-[#FAFAFA] px-3.5 py-1.5 font-medium text-[#09090B] transition-colors hover:border-[#09090B]/25 hover:bg-surface-muted"
           >
             <CheckCircle2 className="h-3.5 w-3.5 text-sage" />
-            <span>Sourcify · BalanceProofDesk</span>
+            <span>Sourcify · BalanceProofDesk (exact_match)</span>
             <ArrowUpRight className="h-3 w-3 text-ink-muted" />
           </a>
           <a
             href={GITHUB_REPO_URL}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-full border border-border-soft bg-canvas px-3.5 py-1.5 font-medium text-ink transition-colors hover:border-ink/25 hover:bg-surface-muted"
+            className="inline-flex items-center gap-1.5 rounded-full border border-border-soft bg-[#FAFAFA] px-3.5 py-1.5 font-medium text-[#09090B] transition-colors hover:border-[#09090B]/25 hover:bg-surface-muted"
           >
-            <Github className="h-3.5 w-3.5 text-ink" />
+            <Github className="h-3.5 w-3.5 text-[#09090B]" />
             <span>GitHub · gsas-bit23/ushy</span>
             <ArrowUpRight className="h-3 w-3 text-ink-muted" />
           </a>

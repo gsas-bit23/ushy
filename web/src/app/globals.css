@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-obsidian: #0a0b0d;
+  --color-obsidian: #09090b;
   --color-obsidian-elevated: #121417;
   --color-obsidian-subtle: #181b20;
   --color-canvas: #f3f4f2;
   --color-surface: #ffffff;
   --color-surface-muted: #ebede9;
   --color-border-soft: #e4e6e3;
-  --color-ink: #111312;
+  --color-ink: #09090b;
   --color-ink-muted: #5c635f;
   --color-emerald-accent: #10b981;
   --color-sage: #0f8f67;
@@ -16,8 +16,8 @@
   --color-sage-soft: #e8f7f1;
   --color-amber-soft: #fef6e7;
   --color-amber-ink: #9a5b13;
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-sans: var(--font-geist-sans), "Geist", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-geist-mono), "Geist Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 html {
