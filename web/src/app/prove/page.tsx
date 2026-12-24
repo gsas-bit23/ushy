@@ -10,9 +10,11 @@ import {
   UserCheck,
   XCircle,
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useState } from 'react';
 import { decodeEventLog, isAddress, type Address, type Hex } from 'viem';
 import { useAccount, usePublicClient, useWriteContract } from 'wagmi';
+import { LivePulseDot } from '@/components/LivePulseDot';
 import { useUshySdk } from '@/components/Providers';
 import { StatusBanner } from '@/components/StatusBanner';
 import { BALANCE_PROOF_DESK_ABI, ZAMA_ACL_ABI } from '@/lib/abis';
@@ -29,12 +31,24 @@ import { decryptHandle, isEncryptedValueZero } from '@/lib/zama';
 
 type ProveTab = 'create' | 'verify' | 'accountant';
 
+const PROVE_TABS = [
+  { id: 'create' as const, label: 'Cover $X', icon: ShieldCheck },
+  { id: 'verify' as const, label: 'Check Proof', icon: FileSearch },
+  { id: 'accountant' as const, label: 'Accountant', icon: UserCheck },
+] as const;
+
 const ACCOUNTANT_DURATIONS = [
   { label: '1 hour', seconds: 3_600 },
   { label: '24 hours', seconds: 86_400 },
   { label: '7 days', seconds: 7 * 86_400 },
   { label: '30 days', seconds: 30 * 86_400 },
 ] as const;
+
+const TACTILE_SPRING = {
+  type: 'spring' as const,
+  stiffness: 430,
+  damping: 32,
+};
 
 interface LoadedProof {
   proofId: bigint;
@@ -304,11 +318,21 @@ export default function ProvePage() {
   }, [routerAddress, sdk, address, accountantAddr]);
 
   const activeRung = PROOF_RUNGS[selectedRung];
+  const rungProgress = (selectedRung + 1) / PROOF_RUNGS.length;
+  const createDisabled = !deskAddress || !onBscTestnet || Boolean(busy);
+  const accountantDisabled = !routerAddress || !sdk || !onBscTestnet || Boolean(busy);
 
   return (
     <div className="space-y-6">
       <section>
-        <p className="text-xs font-medium uppercase tracking-wider text-sage">Prove &amp; Share</p>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <p className="text-xs font-medium uppercase tracking-wider text-sage">Prove &amp; Share</p>
+          {deskAddress && routerAddress && (
+            <span className="inline-flex items-center rounded-full border border-sage/20 bg-sage-soft/75 px-2.5 py-0.5 text-[11px] font-medium text-sage-dark">
+              <LivePulseDot label="BSC Testnet" />
+            </span>
+          )}
+        </div>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
           Share only what someone needs to know
         </h1>
@@ -327,296 +351,413 @@ export default function ProvePage() {
 
       {/* Sub-tabs */}
       <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-surface-muted p-1.5">
-        <button
-          type="button"
-          onClick={() => {
-            setTab('create');
-            setError(null);
-          }}
-          className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-medium transition sm:text-sm ${
-            tab === 'create' ? 'bg-surface text-ink shadow-xs' : 'text-ink-muted hover:text-ink'
-          }`}
-        >
-          <ShieldCheck className="h-4 w-4" />
-          <span>Cover $X</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setTab('verify');
-            setError(null);
-          }}
-          className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-medium transition sm:text-sm ${
-            tab === 'verify' ? 'bg-surface text-ink shadow-xs' : 'text-ink-muted hover:text-ink'
-          }`}
-        >
-          <FileSearch className="h-4 w-4" />
-          <span>Check Proof</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setTab('accountant');
-            setError(null);
-          }}
-          className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-medium transition sm:text-sm ${
-            tab === 'accountant' ? 'bg-surface text-ink shadow-xs' : 'text-ink-muted hover:text-ink'
-          }`}
-        >
-          <UserCheck className="h-4 w-4" />
-          <span>Accountant</span>
-        </button>
+        {PROVE_TABS.map(({ id, label, icon: Icon }) => {
+          const active = tab === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => {
+                setTab(id);
+                setError(null);
+              }}
+              className={`relative flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-medium transition-colors sm:text-sm ${
+                active ? 'text-ink' : 'text-ink-muted hover:text-ink'
+              }`}
+            >
+              {active && (
+                <motion.span
+                  layoutId="prove-tab-pill"
+                  transition={TACTILE_SPRING}
+                  className="absolute inset-0 rounded-xl bg-surface shadow-xs"
+                  aria-hidden="true"
+                />
+              )}
+              <Icon className="relative z-10 h-4 w-4" />
+              <span className="relative z-10">{label}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Tab 1: I can cover $X */}
-      {tab === 'create' && (
-        <section className="space-y-5 rounded-3xl border border-border-soft bg-surface p-6 shadow-xs">
-          <div>
-            <h2 className="text-base font-semibold text-ink">Prove &ldquo;I can cover {activeRung.label}&rdquo;</h2>
-            <p className="mt-0.5 text-xs text-ink-muted">
-              Pick one of seven fixed thresholds. Your verifier gets a private yes or no — never your real balance.
-            </p>
-          </div>
-
-          <StatusBanner tone="honest">
-            The threshold you pick ({activeRung.label}) and the verifier&apos;s address are visible on-chain. Your
-            exact balance and the yes/no answer stay encrypted.
-          </StatusBanner>
-
-          <div>
-            <p className="text-xs font-medium text-ink-muted">Choose threshold</p>
-            <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
-              {PROOF_RUNGS.map((rung) => {
-                const active = rung.index === selectedRung;
-                return (
-                  <button
-                    key={rung.index}
-                    type="button"
-                    onClick={() => setSelectedRung(rung.index)}
-                    className={`rounded-2xl border px-3 py-2.5 text-sm font-medium transition ${
-                      active
-                        ? 'border-sage bg-sage-soft text-sage-dark'
-                        : 'border-border-soft bg-canvas text-ink hover:border-sage/40'
-                    }`}
-                  >
-                    {rung.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <label className="block">
-            <span className="text-xs font-medium text-ink-muted">Verifier / landlord wallet address</span>
-            <input
-              type="text"
-              value={verifierAddr}
-              onChange={(e) => setVerifierAddr(e.target.value)}
-              placeholder="0x…"
-              className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
-            />
-          </label>
-
-          <button
-            type="button"
-            onClick={handleCreateProof}
-            disabled={!deskAddress || !onBscTestnet || Boolean(busy)}
-            className="w-full rounded-2xl bg-sage py-3 text-sm font-medium text-white transition hover:bg-sage-dark disabled:cursor-not-allowed disabled:opacity-50"
+      <AnimatePresence mode="wait" initial={false}>
+        {/* Tab 1: I can cover $X */}
+        {tab === 'create' && (
+          <motion.section
+            key="prove-create"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            className="space-y-5 rounded-3xl border border-border-soft bg-surface p-6 shadow-xs"
           >
-            {busy ? busy : `Create "${activeRung.label}" Balance Proof`}
-          </button>
+            <div>
+              <h2 className="text-base font-semibold text-ink">Prove &ldquo;I can cover {activeRung.label}&rdquo;</h2>
+              <p className="mt-0.5 text-xs text-ink-muted">
+                Pick one of seven fixed thresholds. Your verifier gets a private yes or no — never your real balance.
+              </p>
+            </div>
 
-          {createdProofId && (
-            <StatusBanner tone="success" title={`Proof #${createdProofId} created`}>
-              Share Proof ID <strong>#{createdProofId}</strong> with your verifier so they can decrypt the yes/no
-              result in the <strong>Check Proof</strong> tab.
+            <StatusBanner tone="honest">
+              The threshold you pick ({activeRung.label}) and the verifier&apos;s address are visible on-chain. Your
+              exact balance and the yes/no answer stay encrypted.
             </StatusBanner>
-          )}
-        </section>
-      )}
 
-      {/* Tab 2: Verifier Check a Proof */}
-      {tab === 'verify' && (
-        <section className="space-y-5 rounded-3xl border border-border-soft bg-surface p-6 shadow-xs">
-          <div>
-            <h2 className="text-base font-semibold text-ink">Check a Balance Proof</h2>
-            <p className="mt-0.5 text-xs text-ink-muted">
-              Enter a Proof ID shared with you to read the threshold and decrypt the private yes/no answer.
-            </p>
-          </div>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-medium text-ink-muted">Choose threshold</span>
+                <span className="font-mono text-[11px] font-medium text-sage-dark">
+                  Tier {selectedRung + 1} of {PROOF_RUNGS.length} · {activeRung.label}
+                </span>
+              </div>
 
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <input
-              type="text"
-              inputMode="numeric"
-              value={lookupProofId}
-              onChange={(e) => setLookupProofId(e.target.value)}
-              placeholder="Proof ID (e.g. 1)"
-              className="flex-1 rounded-2xl border border-border-soft bg-canvas px-4 py-3 text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
-            />
-            <button
-              type="button"
-              onClick={handleLoadProof}
-              disabled={!deskAddress || Boolean(busy)}
-              className="rounded-2xl bg-sage px-5 py-3 text-sm font-medium text-white transition hover:bg-sage-dark disabled:opacity-50"
-            >
-              Look Up Proof
-            </button>
-          </div>
-
-          {loadedProof && (
-            <div className="space-y-4 rounded-2xl border border-border-soft bg-canvas p-5">
-              <div className="grid gap-3 text-xs sm:grid-cols-2">
-                <div>
-                  <span className="text-ink-muted">Prover</span>
-                  <p className="mt-0.5 font-mono text-ink">{shortAddress(loadedProof.subject)}</p>
+              {/* Animated step progress rail */}
+              <div className="space-y-1.5" aria-hidden="true">
+                <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
+                  <motion.div
+                    className="h-full w-full origin-left rounded-full bg-sage"
+                    initial={false}
+                    animate={{ scaleX: rungProgress }}
+                    transition={{ type: 'spring', stiffness: 320, damping: 30 }}
+                  />
                 </div>
-                <div>
-                  <span className="text-ink-muted">Intended verifier</span>
-                  <p className="mt-0.5 font-mono text-ink">{shortAddress(loadedProof.verifier)}</p>
-                </div>
-                <div>
-                  <span className="text-ink-muted">Threshold checked</span>
-                  <p className="mt-0.5 font-semibold text-ink">
-                    {PROOF_RUNGS[loadedProof.rung]?.label ?? `Rung #${loadedProof.rung}`}
-                  </p>
-                </div>
-                <div>
-                  <span className="text-ink-muted">Proven at</span>
-                  <p className="mt-0.5 text-ink">
-                    {new Date(Number(loadedProof.provenAt) * 1000).toLocaleString()}
-                  </p>
+                <div className="flex items-center justify-between px-0.5">
+                  {PROOF_RUNGS.map((rung) => {
+                    const reached = rung.index <= selectedRung;
+                    const current = rung.index === selectedRung;
+                    return (
+                      <motion.span
+                        key={rung.index}
+                        animate={{
+                          scale: current ? 1.3 : 1,
+                          opacity: reached ? 1 : 0.35,
+                        }}
+                        transition={TACTILE_SPRING}
+                        className={`h-1.5 w-1.5 rounded-full ${reached ? 'bg-sage' : 'bg-ink-muted/40'}`}
+                      />
+                    );
+                  })}
                 </div>
               </div>
 
-              {decryptedAnswer === null ? (
-                <button
-                  type="button"
-                  onClick={handleDecryptProof}
-                  disabled={!sdk || !onBscTestnet || Boolean(busy)}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-sage py-2.5 text-sm font-medium text-white transition hover:bg-sage-dark disabled:opacity-50"
-                >
-                  <Lock className="h-4 w-4" />
-                  <span>{busy ? busy : 'Decrypt Yes / No Result'}</span>
-                </button>
-              ) : decryptedAnswer ? (
-                <div className="flex items-center gap-2.5 rounded-2xl bg-sage-soft px-4 py-3 text-sm font-medium text-sage-dark">
-                  <CheckCircle2 className="h-5 w-5" />
-                  <span>
-                    Yes — balance covered at least{' '}
-                    {PROOF_RUNGS[loadedProof.rung]?.label ?? `rung ${loadedProof.rung}`} at proof time.
-                  </span>
-                </div>
-              ) : (
-                <div className="flex items-center gap-2.5 rounded-2xl bg-amber-soft px-4 py-3 text-sm font-medium text-amber-ink">
-                  <XCircle className="h-5 w-5" />
-                  <span>
-                    No — balance was below {PROOF_RUNGS[loadedProof.rung]?.label ?? `rung ${loadedProof.rung}`} at
-                    proof time.
-                  </span>
-                </div>
-              )}
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                {PROOF_RUNGS.map((rung) => {
+                  const active = rung.index === selectedRung;
+                  return (
+                    <motion.button
+                      key={rung.index}
+                      type="button"
+                      whileHover={{ y: -1.5 }}
+                      whileTap={{ scale: 0.96 }}
+                      transition={TACTILE_SPRING}
+                      onClick={() => setSelectedRung(rung.index)}
+                      className={`relative rounded-2xl border px-3 py-2.5 text-sm font-medium transition-colors ${
+                        active
+                          ? 'border-sage text-sage-dark'
+                          : 'border-border-soft bg-canvas text-ink hover:border-sage/40'
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="prove-rung-active-bg"
+                          transition={TACTILE_SPRING}
+                          className="absolute inset-0 rounded-2xl bg-sage-soft"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="relative z-10">{rung.label}</span>
+                    </motion.button>
+                  );
+                })}
+              </div>
             </div>
-          )}
-        </section>
-      )}
 
-      {/* Tab 3: Expiring Accountant View */}
-      {tab === 'accountant' && (
-        <section className="space-y-5 rounded-3xl border border-border-soft bg-surface p-6 shadow-xs">
-          <div>
-            <h2 className="text-base font-semibold text-ink">Expiring Accountant View</h2>
-            <p className="mt-0.5 text-xs text-ink-muted">
-              Let an accountant decrypt your Ushy payment receipts for a set window — with automatic expiry and instant
-              revoke.
-            </p>
-          </div>
-
-          <StatusBanner tone="success" title="Strictly scoped to receipts only">
-            This permission covers <strong>only</strong> your Ushy transfer receipts. Your accountant can{' '}
-            <strong>never</strong> see your main private pocket balance and can <strong>never</strong> spend or move
-            your funds.
-          </StatusBanner>
-
-          <div className="space-y-3">
             <label className="block">
-              <span className="text-xs font-medium text-ink-muted">Accountant wallet address</span>
+              <span className="text-xs font-medium text-ink-muted">Verifier / landlord wallet address</span>
               <input
                 type="text"
-                value={accountantAddr}
-                onChange={(e) => setAccountantAddr(e.target.value)}
+                value={verifierAddr}
+                onChange={(e) => setVerifierAddr(e.target.value)}
                 placeholder="0x…"
                 className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
               />
             </label>
 
+            <motion.button
+              type="button"
+              whileHover={!createDisabled ? { y: -1 } : undefined}
+              whileTap={!createDisabled ? { scale: 0.985 } : undefined}
+              transition={TACTILE_SPRING}
+              onClick={handleCreateProof}
+              disabled={createDisabled}
+              className="w-full rounded-2xl bg-sage py-3 text-sm font-medium text-white transition-colors hover:bg-sage-dark disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {busy ? busy : `Create "${activeRung.label}" Balance Proof`}
+            </motion.button>
+
+            {createdProofId && (
+              <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={TACTILE_SPRING}>
+                <StatusBanner tone="success" title={`Proof #${createdProofId} created`}>
+                  Share Proof ID <strong>#{createdProofId}</strong> with your verifier so they can decrypt the yes/no
+                  result in the <strong>Check Proof</strong> tab.
+                </StatusBanner>
+              </motion.div>
+            )}
+          </motion.section>
+        )}
+
+        {/* Tab 2: Verifier Check a Proof */}
+        {tab === 'verify' && (
+          <motion.section
+            key="prove-verify"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            className="space-y-5 rounded-3xl border border-border-soft bg-surface p-6 shadow-xs"
+          >
             <div>
-              <span className="text-xs font-medium text-ink-muted">Access duration</span>
-              <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {ACCOUNTANT_DURATIONS.map((opt) => (
-                  <button
-                    key={opt.seconds}
-                    type="button"
-                    onClick={() => setDurationSec(opt.seconds)}
-                    className={`inline-flex items-center justify-center gap-1.5 rounded-2xl border py-2.5 text-xs font-medium transition ${
-                      durationSec === opt.seconds
-                        ? 'border-sage bg-sage-soft text-sage-dark'
-                        : 'border-border-soft bg-canvas text-ink hover:border-sage/40'
-                    }`}
-                  >
-                    <Clock className="h-3.5 w-3.5" />
-                    <span>{opt.label}</span>
-                  </button>
-                ))}
+              <h2 className="text-base font-semibold text-ink">Check a Balance Proof</h2>
+              <p className="mt-0.5 text-xs text-ink-muted">
+                Enter a Proof ID shared with you to read the threshold and decrypt the private yes/no answer.
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <input
+                type="text"
+                inputMode="numeric"
+                value={lookupProofId}
+                onChange={(e) => setLookupProofId(e.target.value)}
+                placeholder="Proof ID (e.g. 1)"
+                className="flex-1 rounded-2xl border border-border-soft bg-canvas px-4 py-3 text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
+              />
+              <motion.button
+                type="button"
+                whileHover={deskAddress && !busy ? { y: -1 } : undefined}
+                whileTap={deskAddress && !busy ? { scale: 0.97 } : undefined}
+                transition={TACTILE_SPRING}
+                onClick={handleLoadProof}
+                disabled={!deskAddress || Boolean(busy)}
+                className="rounded-2xl bg-sage px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-sage-dark disabled:opacity-50"
+              >
+                Look Up Proof
+              </motion.button>
+            </div>
+
+            <AnimatePresence>
+              {loadedProof && (
+                <motion.div
+                  key={`loaded-proof-${loadedProof.proofId.toString()}`}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={TACTILE_SPRING}
+                  className="space-y-4 rounded-2xl border border-border-soft bg-canvas p-5"
+                >
+                  <div className="grid gap-3 text-xs sm:grid-cols-2">
+                    <div>
+                      <span className="text-ink-muted">Prover</span>
+                      <p className="mt-0.5 font-mono text-ink">{shortAddress(loadedProof.subject)}</p>
+                    </div>
+                    <div>
+                      <span className="text-ink-muted">Intended verifier</span>
+                      <p className="mt-0.5 font-mono text-ink">{shortAddress(loadedProof.verifier)}</p>
+                    </div>
+                    <div>
+                      <span className="text-ink-muted">Threshold checked</span>
+                      <p className="mt-0.5 font-semibold text-ink">
+                        {PROOF_RUNGS[loadedProof.rung]?.label ?? `Rung #${loadedProof.rung}`}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-ink-muted">Proven at</span>
+                      <p className="mt-0.5 text-ink">
+                        {new Date(Number(loadedProof.provenAt) * 1000).toLocaleString()}
+                      </p>
+                    </div>
+                  </div>
+
+                  <AnimatePresence mode="wait" initial={false}>
+                    {decryptedAnswer === null ? (
+                      <motion.button
+                        key="decrypt-btn"
+                        type="button"
+                        whileHover={sdk && onBscTestnet && !busy ? { y: -1 } : undefined}
+                        whileTap={sdk && onBscTestnet && !busy ? { scale: 0.985 } : undefined}
+                        transition={TACTILE_SPRING}
+                        onClick={handleDecryptProof}
+                        disabled={!sdk || !onBscTestnet || Boolean(busy)}
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-sage py-2.5 text-sm font-medium text-white transition-colors hover:bg-sage-dark disabled:opacity-50"
+                      >
+                        <Lock className="h-4 w-4" />
+                        <span>{busy ? busy : 'Decrypt Yes / No Result'}</span>
+                      </motion.button>
+                    ) : decryptedAnswer ? (
+                      <motion.div
+                        key="answer-yes"
+                        initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        transition={TACTILE_SPRING}
+                        className="flex items-center gap-2.5 rounded-2xl bg-sage-soft px-4 py-3 text-sm font-medium text-sage-dark"
+                      >
+                        <CheckCircle2 className="h-5 w-5" />
+                        <span>
+                          Yes — balance covered at least{' '}
+                          {PROOF_RUNGS[loadedProof.rung]?.label ?? `rung ${loadedProof.rung}`} at proof time.
+                        </span>
+                      </motion.div>
+                    ) : (
+                      <motion.div
+                        key="answer-no"
+                        initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        transition={TACTILE_SPRING}
+                        className="flex items-center gap-2.5 rounded-2xl bg-amber-soft px-4 py-3 text-sm font-medium text-amber-ink"
+                      >
+                        <XCircle className="h-5 w-5" />
+                        <span>
+                          No — balance was below {PROOF_RUNGS[loadedProof.rung]?.label ?? `rung ${loadedProof.rung}`} at
+                          proof time.
+                        </span>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </motion.section>
+        )}
+
+        {/* Tab 3: Expiring Accountant View */}
+        {tab === 'accountant' && (
+          <motion.section
+            key="prove-accountant"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            className="space-y-5 rounded-3xl border border-border-soft bg-surface p-6 shadow-xs"
+          >
+            <div>
+              <h2 className="text-base font-semibold text-ink">Expiring Accountant View</h2>
+              <p className="mt-0.5 text-xs text-ink-muted">
+                Let an accountant decrypt your Ushy payment receipts for a set window — with automatic expiry and instant
+                revoke.
+              </p>
+            </div>
+
+            <StatusBanner tone="success" title="Strictly scoped to receipts only">
+              This permission covers <strong>only</strong> your Ushy transfer receipts. Your accountant can{' '}
+              <strong>never</strong> see your main private pocket balance and can <strong>never</strong> spend or move
+              your funds.
+            </StatusBanner>
+
+            <div className="space-y-3">
+              <label className="block">
+                <span className="text-xs font-medium text-ink-muted">Accountant wallet address</span>
+                <input
+                  type="text"
+                  value={accountantAddr}
+                  onChange={(e) => setAccountantAddr(e.target.value)}
+                  placeholder="0x…"
+                  className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
+                />
+              </label>
+
+              <div>
+                <span className="text-xs font-medium text-ink-muted">Access duration</span>
+                <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {ACCOUNTANT_DURATIONS.map((opt) => {
+                    const active = durationSec === opt.seconds;
+                    return (
+                      <motion.button
+                        key={opt.seconds}
+                        type="button"
+                        whileHover={{ y: -1.5 }}
+                        whileTap={{ scale: 0.96 }}
+                        transition={TACTILE_SPRING}
+                        onClick={() => setDurationSec(opt.seconds)}
+                        className={`relative inline-flex items-center justify-center gap-1.5 rounded-2xl border py-2.5 text-xs font-medium transition-colors ${
+                          active
+                            ? 'border-sage text-sage-dark'
+                            : 'border-border-soft bg-canvas text-ink hover:border-sage/40'
+                        }`}
+                      >
+                        {active && (
+                          <motion.span
+                            layoutId="prove-duration-active-bg"
+                            transition={TACTILE_SPRING}
+                            className="absolute inset-0 rounded-2xl bg-sage-soft"
+                            aria-hidden="true"
+                          />
+                        )}
+                        <Clock className="relative z-10 h-3.5 w-3.5" />
+                        <span className="relative z-10">{opt.label}</span>
+                      </motion.button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
-          </div>
 
-          <div className="grid gap-2.5 sm:grid-cols-3">
-            <button
-              type="button"
-              onClick={handleGrantAccountant}
-              disabled={!routerAddress || !sdk || !onBscTestnet || Boolean(busy)}
-              className="rounded-2xl bg-sage py-3 text-sm font-medium text-white transition hover:bg-sage-dark disabled:opacity-50"
-            >
-              Grant Receipt Access
-            </button>
-            <button
-              type="button"
-              onClick={handleRevokeAccountant}
-              disabled={!routerAddress || !sdk || !onBscTestnet || Boolean(busy)}
-              className="rounded-2xl border border-border-soft bg-canvas py-3 text-sm font-medium text-ink transition hover:bg-surface-muted disabled:opacity-50"
-            >
-              Revoke Access
-            </button>
-            <button
-              type="button"
-              onClick={handleCheckDelegation}
-              disabled={!routerAddress || !sdk || !isAddress(accountantAddr) || Boolean(busy)}
-              className="rounded-2xl border border-border-soft bg-surface py-3 text-sm font-medium text-ink-muted transition hover:text-ink disabled:opacity-50"
-            >
-              Check Status
-            </button>
-          </div>
+            <div className="grid gap-2.5 sm:grid-cols-3">
+              <motion.button
+                type="button"
+                whileHover={!accountantDisabled ? { y: -1 } : undefined}
+                whileTap={!accountantDisabled ? { scale: 0.98 } : undefined}
+                transition={TACTILE_SPRING}
+                onClick={handleGrantAccountant}
+                disabled={accountantDisabled}
+                className="rounded-2xl bg-sage py-3 text-sm font-medium text-white transition-colors hover:bg-sage-dark disabled:opacity-50"
+              >
+                Grant Receipt Access
+              </motion.button>
+              <motion.button
+                type="button"
+                whileHover={!accountantDisabled ? { y: -1 } : undefined}
+                whileTap={!accountantDisabled ? { scale: 0.98 } : undefined}
+                transition={TACTILE_SPRING}
+                onClick={handleRevokeAccountant}
+                disabled={accountantDisabled}
+                className="rounded-2xl border border-border-soft bg-canvas py-3 text-sm font-medium text-ink transition-colors hover:bg-surface-muted disabled:opacity-50"
+              >
+                Revoke Access
+              </motion.button>
+              <motion.button
+                type="button"
+                whileHover={routerAddress && sdk && isAddress(accountantAddr) && !busy ? { y: -1 } : undefined}
+                whileTap={routerAddress && sdk && isAddress(accountantAddr) && !busy ? { scale: 0.98 } : undefined}
+                transition={TACTILE_SPRING}
+                onClick={handleCheckDelegation}
+                disabled={!routerAddress || !sdk || !isAddress(accountantAddr) || Boolean(busy)}
+                className="rounded-2xl border border-border-soft bg-surface py-3 text-sm font-medium text-ink-muted transition-colors hover:text-ink disabled:opacity-50"
+              >
+                Check Status
+              </motion.button>
+            </div>
 
-          {delegationStatusText && <StatusBanner tone="info">{delegationStatusText}</StatusBanner>}
-        </section>
-      )}
+            {delegationStatusText && <StatusBanner tone="info">{delegationStatusText}</StatusBanner>}
+          </motion.section>
+        )}
+      </AnimatePresence>
 
       {error && <StatusBanner tone="error">{error}</StatusBanner>}
 
       {txHash && (
-        <StatusBanner tone="success" title="Confirmed on BSC Testnet">
-          <a
-            href={`${BSCSCAN_TESTNET_URL}/tx/${txHash}`}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 underline"
-          >
-            <span>View transaction on BscScan</span>
-            <ExternalLink className="h-3 w-3" />
-          </a>
-        </StatusBanner>
+        <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={TACTILE_SPRING}>
+          <StatusBanner tone="success" title="Confirmed on BSC Testnet">
+            <a
+              href={`${BSCSCAN_TESTNET_URL}/tx/${txHash}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 underline"
+            >
+              <span>View transaction on BscScan</span>
+              <ExternalLink className="h-3 w-3" />
+            </a>
+          </StatusBanner>
+        </motion.div>
       )}
     </div>
   );

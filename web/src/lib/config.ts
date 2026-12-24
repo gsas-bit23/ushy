@@ -24,13 +24,16 @@ function parseOptionalAddress(raw: string | undefined): Address | null {
   return value;
 }
 
-export const POCKET_ROUTER_ADDRESS: Address | null = parseOptionalAddress(
-  process.env.NEXT_PUBLIC_POCKET_ROUTER_ADDRESS,
-);
+// Live Ushy contracts on BSC Testnet (chain 97), from public/deployments/bscTestnet.json.
+// Used when no NEXT_PUBLIC_* override is set, so hosted builds work without extra configuration.
+export const DEPLOYED_POCKET_ROUTER_ADDRESS: Address = '0x74989BF4e70f4886EeeaeD0a1d52cB698248b498';
+export const DEPLOYED_BALANCE_PROOF_DESK_ADDRESS: Address = '0xA10Fdd2EFc21B4AbA2E30013A76EeAa1bE067639';
 
-export const BALANCE_PROOF_DESK_ADDRESS: Address | null = parseOptionalAddress(
-  process.env.NEXT_PUBLIC_BALANCE_PROOF_DESK_ADDRESS,
-);
+export const POCKET_ROUTER_ADDRESS: Address | null =
+  parseOptionalAddress(process.env.NEXT_PUBLIC_POCKET_ROUTER_ADDRESS) ?? DEPLOYED_POCKET_ROUTER_ADDRESS;
+
+export const BALANCE_PROOF_DESK_ADDRESS: Address | null =
+  parseOptionalAddress(process.env.NEXT_PUBLIC_BALANCE_PROOF_DESK_ADDRESS) ?? DEPLOYED_BALANCE_PROOF_DESK_ADDRESS;
 
 export const RELAYER_API_URL: string | null =
   process.env.NEXT_PUBLIC_RELAYER_API_URL?.trim() || null;

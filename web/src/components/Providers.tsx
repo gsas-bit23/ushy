@@ -2,6 +2,7 @@
 
 import type { ZamaSDK } from '@zama-fhe/sdk';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MotionConfig } from 'motion/react';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useAccount, usePublicClient, useWalletClient, WagmiProvider } from 'wagmi';
 import { BSC_TESTNET_CHAIN_ID } from '@/lib/config';
@@ -74,10 +75,12 @@ export function Providers({ children }: { children: ReactNode }) {
   );
 
   return (
-    <WagmiProvider config={wagmiConfig}>
-      <QueryClientProvider client={queryClient}>
-        <ZamaSdkBridge>{children}</ZamaSdkBridge>
-      </QueryClientProvider>
-    </WagmiProvider>
+    <MotionConfig reducedMotion="user">
+      <WagmiProvider config={wagmiConfig}>
+        <QueryClientProvider client={queryClient}>
+          <ZamaSdkBridge>{children}</ZamaSdkBridge>
+        </QueryClientProvider>
+      </WagmiProvider>
+    </MotionConfig>
   );
 }

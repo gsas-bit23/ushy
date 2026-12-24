@@ -371,6 +371,27 @@ function loadManifestAddresses(): { pocketRouter?: string; balanceProofDesk?: st
   }
 }
 
+/**
+ * BSC Testnet nodes reject txs whose tip is below 0.1 gwei, but the custom chain definition used by the
+ * ephemeral subject wallets does not support EIP-1559 fee fields (viem: "Chain does not support EIP-1559 fees").
+ * So raise low fees by setting a legacy gasPrice and strip any EIP-1559 fields instead of adding them.
+ */
+function raiseLiveFeesToLegacyMinimum(req: Record<string, unknown>, min: bigint): Record<string, unknown> {
+  const r = { ...req };
+  const candidates = [r.gasPrice, r.maxFeePerGas, r.maxPriorityFeePerGas].filter(
+    (v): v is bigint => typeof v === 'bigint',
+  );
+  const cur = candidates.length > 0 ? candidates.reduce((a, b) => (a > b ? a : b)) : 0n;
+  const hadEip1559 = r.maxFeePerGas !== undefined || r.maxPriorityFeePerGas !== undefined;
+  if (cur < min || hadEip1559 || r.gasPrice !== undefined || r.type === 'legacy') {
+    delete r.maxFeePerGas;
+    delete r.maxPriorityFeePerGas;
+    r.gasPrice = cur < min ? min : cur;
+    r.type = 'legacy';
+  }
+  return r;
+}
+
 function createSubjectWalletClient(account: LocalAccount, rpcUrl: string) {
   const wc = createWalletClient({
     account,
@@ -380,16 +401,7 @@ function createSubjectWalletClient(account: LocalAccount, rpcUrl: string) {
   const MIN = 200_000_000n;
   const origWrite = wc.writeContract.bind(wc);
   const origSend = wc.sendTransaction.bind(wc);
-  const fix = (req: Record<string, unknown>) => {
-    const r = { ...req };
-    const cur = (r.maxFeePerGas as bigint | undefined) ?? (r.gasPrice as bigint | undefined) ?? 0n;
-    if (cur < MIN) {
-      delete r.gasPrice;
-      r.maxFeePerGas = MIN;
-      r.maxPriorityFeePerGas = MIN;
-    }
-    return r;
-  };
+  const fix = (req: Record<string, unknown>) => raiseLiveFeesToLegacyMinimum(req, MIN);
   (wc as unknown as Record<string, unknown>).writeContract = (req: Record<string, unknown>) => origWrite(fix(req) as never);
   (wc as unknown as Record<string, unknown>).sendTransaction = (req: Record<string, unknown>) => origSend(fix(req) as never);
   return wc;
@@ -593,13 +605,7 @@ async function main() {
       const orig = c[m];
       if (typeof orig !== 'function') continue;
       (c as Record<string, unknown>)[m] = (req: Record<string, unknown>, ...rest: unknown[]) => {
-        const r = { ...req };
-        const cur = (r.maxFeePerGas as bigint | undefined) ?? (r.gasPrice as bigint | undefined) ?? 0n;
-        if (cur < MIN_LIVE_FEE_WEI) {
-          delete r.gasPrice;
-          r.maxFeePerGas = MIN_LIVE_FEE_WEI;
-          r.maxPriorityFeePerGas = MIN_LIVE_FEE_WEI;
-        }
+        const r = raiseLiveFeesToLegacyMinimum(req, MIN_LIVE_FEE_WEI);
         return orig.call(client, r, ...rest);
       };
     }
@@ -1239,10 +1245,13 @@ async function main() {
     if (isLocalMock || ephemeralFundedWallets.length === 0) return;
     console.log('\n[sweep] Sweeping leftover tBNB from ephemeral benchmark wallets back to deployer...');
     const gasLimit = 21_000n;
+    const MIN_LIVE_SWEEP_GAS_PRICE = 200_000_000n; // 0.2 gwei
     for (const w of ephemeralFundedWallets) {
       try {
         const bal = await publicClient.getBalance({ address: w.account.address });
-        const sweepGasPrice = await publicClient.getGasPrice();
+        const rpcGasPrice = await publicClient.getGasPrice();
+        // Respect the BSC Testnet minimum fee floor used for every other live transaction (legacy gasPrice only).
+        const sweepGasPrice = rpcGasPrice < MIN_LIVE_SWEEP_GAS_PRICE ? MIN_LIVE_SWEEP_GAS_PRICE : rpcGasPrice;
         const fee = gasLimit * sweepGasPrice;
         if (bal <= fee) {
           console.log(

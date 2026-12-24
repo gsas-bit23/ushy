@@ -1,11 +1,14 @@
 'use client';
 
 import { ArrowLeft, ExternalLink, Gift, Shield, Sparkles } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { isAddress, type Address } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { useAccount, usePublicClient, useSignTypedData, useWriteContract } from 'wagmi';
+import { LivePulseDot } from '@/components/LivePulseDot';
+import { SealingEnvelope } from '@/components/SealingEnvelope';
 import { StatusBanner } from '@/components/StatusBanner';
 import { POCKET_ROUTER_ABI } from '@/lib/abis';
 import { parseClaimHash, type ParsedClaimFragment } from '@/lib/claimFragment';
@@ -26,6 +29,12 @@ interface OpenLinkStatus {
   claimed: boolean;
   reclaimed: boolean;
 }
+
+const TACTILE_SPRING = {
+  type: 'spring' as const,
+  stiffness: 430,
+  damping: 32,
+};
 
 export default function ClaimPage() {
   const { address, chainId, isConnected } = useAccount();
@@ -266,6 +275,9 @@ export default function ClaimPage() {
     }
   }, [parsed, routerAddress, publicClient, relayRecipient, address]);
 
+  const directDisabled = !routerAddress || !onBscTestnet || Boolean(busy) || openStatus?.claimed || openStatus?.reclaimed;
+  const relayDisabled = !RELAYER_API_URL || !routerAddress || Boolean(busy) || parsed?.type !== 'open';
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -279,7 +291,14 @@ export default function ClaimPage() {
       </div>
 
       <section>
-        <p className="text-xs font-medium uppercase tracking-wider text-sage">Claim</p>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <p className="text-xs font-medium uppercase tracking-wider text-sage">Claim</p>
+          {routerAddress && (
+            <span className="inline-flex items-center rounded-full border border-sage/20 bg-sage-soft/75 px-2.5 py-0.5 text-[11px] font-medium text-sage-dark">
+              <LivePulseDot label="BSC Testnet" />
+            </span>
+          )}
+        </div>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
           Receive a private link
         </h1>
@@ -300,167 +319,212 @@ export default function ClaimPage() {
         </p>
       </StatusBanner>
 
-      {!parsed ? (
-        <section className="space-y-4 rounded-3xl border border-border-soft bg-surface p-6 shadow-xs">
-          <div className="flex items-center gap-3">
-            <Gift className="h-5 w-5 text-sage" />
-            <div>
-              <h2 className="text-base font-semibold text-ink">Paste a claim link</h2>
-              <p className="text-xs text-ink-muted">
-                Or simply open a full Ushy claim URL directly in your browser.
-              </p>
+      <AnimatePresence mode="wait" initial={false}>
+        {!parsed ? (
+          <motion.section
+            key="claim-paste"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.2 }}
+            className="space-y-4 rounded-3xl border border-border-soft bg-surface p-6 shadow-xs"
+          >
+            <div className="flex items-center gap-3">
+              <Gift className="h-5 w-5 text-sage" />
+              <div>
+                <h2 className="text-base font-semibold text-ink">Paste a claim link</h2>
+                <p className="text-xs text-ink-muted">
+                  Or simply open a full Ushy claim URL directly in your browser.
+                </p>
+              </div>
             </div>
-          </div>
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <input
-              type="text"
-              value={manualPaste}
-              onChange={(e) => setManualPaste(e.target.value)}
-              placeholder="https://…/claim#type=open&id=0&k=0x…"
-              className="flex-1 rounded-2xl border border-border-soft bg-canvas px-4 py-3 font-mono text-xs text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
-            />
-            <button
-              type="button"
-              onClick={handleLoadPastedLink}
-              className="rounded-2xl bg-sage px-5 py-3 text-sm font-medium text-white transition hover:bg-sage-dark"
-            >
-              Load Link
-            </button>
-          </div>
-        </section>
-      ) : (
-        <section className="space-y-5 rounded-3xl border border-border-soft bg-surface p-6 shadow-xs">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span className="rounded-full bg-sage-soft px-2.5 py-0.5 text-[11px] font-medium text-sage-dark">
-                {parsed.type === 'open' ? 'Open Bearer Claim Link' : 'Recipient-Bound Claim Link'}
-              </span>
-              <h2 className="mt-2 text-lg font-semibold text-ink">
-                Link #{parsed.type === 'open' ? parsed.openLinkId.toString() : parsed.linkId.toString()}
-              </h2>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <input
+                type="text"
+                value={manualPaste}
+                onChange={(e) => setManualPaste(e.target.value)}
+                placeholder="https://…/claim#type=open&id=0&k=0x…"
+                className="flex-1 rounded-2xl border border-border-soft bg-canvas px-4 py-3 font-mono text-xs text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
+              />
+              <motion.button
+                type="button"
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.97 }}
+                transition={TACTILE_SPRING}
+                onClick={handleLoadPastedLink}
+                className="rounded-2xl bg-sage px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-sage-dark"
+              >
+                Load Link
+              </motion.button>
+            </div>
+          </motion.section>
+        ) : (
+          <motion.section
+            key="claim-ready"
+            initial={{ opacity: 0, y: 10, scale: 0.99 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={TACTILE_SPRING}
+            className="space-y-5 rounded-3xl border border-border-soft bg-surface p-6 shadow-xs"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <SealingEnvelope
+                mode="reveal"
+                label={parsed.type === 'open' ? 'Open Bearer Claim Link' : 'Recipient-Bound Claim Link'}
+                sublabel={`Link #${parsed.type === 'open' ? parsed.openLinkId.toString() : parsed.linkId.toString()} · Secret verified locally in browser`}
+              />
+
+              {derivedClaimSigner && (
+                <div className="text-right">
+                  <p className="text-[11px] text-ink-muted">Verified link signer</p>
+                  <p className="font-mono text-xs text-ink">{shortAddress(derivedClaimSigner)}</p>
+                </div>
+              )}
             </div>
 
-            {derivedClaimSigner && (
-              <div className="text-right">
-                <p className="text-[11px] text-ink-muted">Verified link signer</p>
-                <p className="font-mono text-xs text-ink">{shortAddress(derivedClaimSigner)}</p>
+            {openStatus && (
+              <motion.div
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.2 }}
+                className="grid gap-2 rounded-2xl bg-canvas p-4 text-xs sm:grid-cols-3"
+              >
+                <div>
+                  <span className="text-ink-muted">Sender</span>
+                  <p className="mt-0.5 font-mono text-ink">{shortAddress(openStatus.sender)}</p>
+                </div>
+                <div>
+                  <span className="text-ink-muted">Status</span>
+                  <p className="mt-0.5 font-medium text-ink">
+                    {openStatus.claimed ? 'Already claimed' : openStatus.reclaimed ? 'Reclaimed' : 'Ready to claim'}
+                  </p>
+                </div>
+                <div>
+                  <span className="text-ink-muted">Expires</span>
+                  <p className="mt-0.5 text-ink">
+                    {new Date(Number(openStatus.expiresAt) * 1000).toLocaleString()}
+                  </p>
+                </div>
+              </motion.div>
+            )}
+
+            {/* Claim mode toggle: Direct vs Gasless Relay */}
+            <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-surface-muted p-1">
+              <button
+                type="button"
+                onClick={() => setClaimMode('direct')}
+                className={`relative rounded-xl py-2 text-xs font-medium transition-colors ${
+                  claimMode === 'direct' ? 'text-ink' : 'text-ink-muted hover:text-ink'
+                }`}
+              >
+                {claimMode === 'direct' && (
+                  <motion.span
+                    layoutId="claim-mode-pill"
+                    transition={TACTILE_SPRING}
+                    className="absolute inset-0 rounded-xl bg-surface shadow-xs"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="relative z-10">Direct Claim (your wallet)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setClaimMode('relay')}
+                className={`relative inline-flex items-center justify-center gap-1 rounded-xl py-2 text-xs font-medium transition-colors ${
+                  claimMode === 'relay' ? 'text-ink' : 'text-ink-muted hover:text-ink'
+                }`}
+              >
+                {claimMode === 'relay' && (
+                  <motion.span
+                    layoutId="claim-mode-pill"
+                    transition={TACTILE_SPRING}
+                    className="absolute inset-0 rounded-xl bg-surface shadow-xs"
+                    aria-hidden="true"
+                  />
+                )}
+                <Sparkles className="relative z-10 h-3.5 w-3.5" />
+                <span className="relative z-10">Zero-tBNB Relay</span>
+              </button>
+            </div>
+
+            {claimMode === 'direct' ? (
+              <div className="space-y-3">
+                <p className="text-xs leading-relaxed text-ink-muted">
+                  Funds go straight into your connected wallet&apos;s private pocket. The amount stays hidden on BscScan.
+                </p>
+                <motion.button
+                  type="button"
+                  whileHover={!directDisabled ? { y: -1 } : undefined}
+                  whileTap={!directDisabled ? { scale: 0.985 } : undefined}
+                  transition={TACTILE_SPRING}
+                  onClick={handleDirectClaim}
+                  disabled={directDisabled}
+                  className="w-full rounded-2xl bg-sage py-3 text-sm font-medium text-white transition-colors hover:bg-sage-dark disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {busy ? busy : 'Claim to My Private Pocket'}
+                </motion.button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {!RELAYER_API_URL && (
+                  <StatusBanner tone="honest">
+                    Free gasless relay activates after BSC Testnet deployment — direct claim works as soon as contracts
+                    are live.
+                  </StatusBanner>
+                )}
+
+                <label className="block">
+                  <span className="text-xs font-medium text-ink-muted">
+                    Destination wallet address (no tBNB needed)
+                  </span>
+                  <input
+                    type="text"
+                    value={relayRecipient}
+                    onChange={(e) => setRelayRecipient(e.target.value)}
+                    placeholder={address ?? '0x…'}
+                    className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
+                  />
+                </label>
+
+                <motion.button
+                  type="button"
+                  whileHover={!relayDisabled ? { y: -1 } : undefined}
+                  whileTap={!relayDisabled ? { scale: 0.985 } : undefined}
+                  transition={TACTILE_SPRING}
+                  onClick={handleRelayedClaim}
+                  disabled={relayDisabled}
+                  className="w-full rounded-2xl bg-sage py-3 text-sm font-medium text-white transition-colors hover:bg-sage-dark disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {busy ? busy : 'Claim Gaslessly via Relay'}
+                </motion.button>
               </div>
             )}
-          </div>
 
-          {openStatus && (
-            <div className="grid gap-2 rounded-2xl bg-canvas p-4 text-xs sm:grid-cols-3">
-              <div>
-                <span className="text-ink-muted">Sender</span>
-                <p className="mt-0.5 font-mono text-ink">{shortAddress(openStatus.sender)}</p>
-              </div>
-              <div>
-                <span className="text-ink-muted">Status</span>
-                <p className="mt-0.5 font-medium text-ink">
-                  {openStatus.claimed ? 'Already claimed' : openStatus.reclaimed ? 'Reclaimed' : 'Ready to claim'}
-                </p>
-              </div>
-              <div>
-                <span className="text-ink-muted">Expires</span>
-                <p className="mt-0.5 text-ink">
-                  {new Date(Number(openStatus.expiresAt) * 1000).toLocaleString()}
-                </p>
-              </div>
-            </div>
-          )}
-
-          {/* Claim mode toggle: Direct vs Gasless Relay */}
-          <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-surface-muted p-1">
-            <button
-              type="button"
-              onClick={() => setClaimMode('direct')}
-              className={`rounded-xl py-2 text-xs font-medium transition ${
-                claimMode === 'direct' ? 'bg-surface text-ink shadow-xs' : 'text-ink-muted hover:text-ink'
-              }`}
-            >
-              Direct Claim (your wallet)
-            </button>
-            <button
-              type="button"
-              onClick={() => setClaimMode('relay')}
-              className={`inline-flex items-center justify-center gap-1 rounded-xl py-2 text-xs font-medium transition ${
-                claimMode === 'relay' ? 'bg-surface text-ink shadow-xs' : 'text-ink-muted hover:text-ink'
-              }`}
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>Zero-tBNB Relay</span>
-            </button>
-          </div>
-
-          {claimMode === 'direct' ? (
-            <div className="space-y-3">
-              <p className="text-xs leading-relaxed text-ink-muted">
-                Funds go straight into your connected wallet&apos;s private pocket. The amount stays hidden on BscScan.
+            {!routerAddress && (
+              <p className="text-xs text-ink-muted">
+                Link parsed locally. On-chain claiming will unlock once Ushy&apos;s BSC Testnet contracts are deployed.
               </p>
-              <button
-                type="button"
-                onClick={handleDirectClaim}
-                disabled={!routerAddress || !onBscTestnet || Boolean(busy) || openStatus?.claimed || openStatus?.reclaimed}
-                className="w-full rounded-2xl bg-sage py-3 text-sm font-medium text-white transition hover:bg-sage-dark disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {busy ? busy : 'Claim to My Private Pocket'}
-              </button>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {!RELAYER_API_URL && (
-                <StatusBanner tone="honest">
-                  Free gasless relay activates after BSC Testnet deployment — direct claim works as soon as contracts
-                  are live.
-                </StatusBanner>
-              )}
-
-              <label className="block">
-                <span className="text-xs font-medium text-ink-muted">
-                  Destination wallet address (no tBNB needed)
-                </span>
-                <input
-                  type="text"
-                  value={relayRecipient}
-                  onChange={(e) => setRelayRecipient(e.target.value)}
-                  placeholder={address ?? '0x…'}
-                  className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
-                />
-              </label>
-
-              <button
-                type="button"
-                onClick={handleRelayedClaim}
-                disabled={!RELAYER_API_URL || !routerAddress || Boolean(busy) || parsed.type !== 'open'}
-                className="w-full rounded-2xl bg-sage py-3 text-sm font-medium text-white transition hover:bg-sage-dark disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {busy ? busy : 'Claim Gaslessly via Relay'}
-              </button>
-            </div>
-          )}
-
-          {!routerAddress && (
-            <p className="text-xs text-ink-muted">
-              Link parsed locally. On-chain claiming will unlock once Ushy&apos;s BSC Testnet contracts are deployed.
-            </p>
-          )}
-        </section>
-      )}
+            )}
+          </motion.section>
+        )}
+      </AnimatePresence>
 
       {error && <StatusBanner tone="error">{error}</StatusBanner>}
 
       {txHash && (
-        <StatusBanner tone="success" title="Claimed into your private pocket">
-          <a
-            href={`${BSCSCAN_TESTNET_URL}/tx/${txHash}`}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 underline"
-          >
-            <span>View transaction on BscScan</span>
-            <ExternalLink className="h-3 w-3" />
-          </a>
-        </StatusBanner>
+        <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={TACTILE_SPRING}>
+          <StatusBanner tone="success" title="Claimed into your private pocket">
+            <a
+              href={`${BSCSCAN_TESTNET_URL}/tx/${txHash}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 underline"
+            >
+              <span>View transaction on BscScan</span>
+              <ExternalLink className="h-3 w-3" />
+            </a>
+          </StatusBanner>
+        </motion.div>
       )}
     </div>
   );

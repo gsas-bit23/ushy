@@ -1,9 +1,12 @@
 'use client';
 
 import { AlertTriangle, BarChart3, CheckCircle2, Eye, Search, ShieldCheck } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { decodeEventLog, isHex, type Hex } from 'viem';
 import { usePublicClient } from 'wagmi';
+import { GasComparisonChart } from '@/components/GasComparisonChart';
+import { LivePulseDot } from '@/components/LivePulseDot';
 import { StatusBanner } from '@/components/StatusBanner';
 import { BALANCE_PROOF_DESK_ABI, ERC20_ABI, POCKET_ROUTER_ABI } from '@/lib/abis';
 import {
@@ -149,6 +152,10 @@ interface BenchmarkPayload {
     confidentialTxsWithPlaintextAmountLeak: number;
     baselineTxsWithPlaintextAmountLeak: number;
   };
+  liveDecryption?: {
+    available: boolean;
+    errors?: string[];
+  };
 }
 
 export default function LeakCheckPage() {
@@ -207,6 +214,15 @@ export default function LeakCheckPage() {
     ],
     [],
   );
+
+  const liveGasChartRows = useMemo(() => {
+    if (!benchmark || benchmarkSource !== 'bsc-testnet') return [];
+    return benchmark.transactions.map((row) => ({
+      step: row.step,
+      gasUsed: row.gasUsed,
+      plaintextAmountLeaked: row.exposure.plaintextAmountLeaked,
+    }));
+  }, [benchmark, benchmarkSource]);
 
   const handleInspectTx = useCallback(async () => {
     setInspectError(null);
@@ -393,9 +409,11 @@ export default function LeakCheckPage() {
                   : 'bg-amber-soft text-amber-ink'
               }`}
             >
-              {benchmarkSource === 'bsc-testnet'
-                ? 'Live BSC Testnet (chain 97)'
-                : 'Local mock baseline — live BSC Testnet run pending deploy'}
+              {benchmarkSource === 'bsc-testnet' ? (
+                <LivePulseDot label="Live BSC Testnet (chain 97)" />
+              ) : (
+                'Local mock baseline — live BSC Testnet run pending deploy'
+              )}
             </span>
           </div>
 
@@ -430,16 +448,46 @@ export default function LeakCheckPage() {
             </div>
           </div>
 
+          {/* Animated horizontal gas bar chart — ONLY rendered for real live BSC Testnet JSON */}
+          {benchmarkSource === 'bsc-testnet' && (
+            <GasComparisonChart
+              rows={liveGasChartRows}
+              sameRungComparison={
+                benchmark.sideChannelChecks.proveBalance.controlledSameRungComparison
+                  ? {
+                      rung: benchmark.sideChannelChecks.proveBalance.controlledSameRungComparison.rung,
+                      coldTrueGas:
+                        benchmark.sideChannelChecks.proveBalance.controlledSameRungComparison.coldTrueGas,
+                      coldFalseGas:
+                        benchmark.sideChannelChecks.proveBalance.controlledSameRungComparison.coldFalseGas,
+                      coldDeltaTrueMinusFalse:
+                        benchmark.sideChannelChecks.proveBalance.controlledSameRungComparison
+                          .coldDeltaTrueMinusFalse,
+                    }
+                  : null
+              }
+            />
+          )}
+
+          {/* Honest note if Zama's live decryption service returned errors during the testnet run */}
+          {benchmarkSource === 'bsc-testnet' && benchmark.liveDecryption?.available === false && (
+            <StatusBanner tone="honest" title="Live decryption note">
+              Zama&apos;s BSC Testnet decryption service was returning errors (HTTP 503, ciphertext not ready) during
+              the live benchmark run, so decrypted amounts could not be read back. All on-chain gas, calldata, and log
+              exposure checks still ran and are shown above.
+            </StatusBanner>
+          )}
+
           <div className="overflow-x-auto rounded-2xl border border-border-soft">
             <table className="w-full min-w-[680px] border-collapse text-left text-xs">
               <thead className="bg-canvas text-[11px] text-ink-muted">
                 <tr>
                   <th className="px-3.5 py-2.5 font-medium">Operation</th>
-                  <th className="px-3 py-2.5 text-right font-medium">Gas Used</th>
-                  <th className="px-3 py-2.5 text-right font-medium">Calldata (B)</th>
-                  <th className="px-3 py-2.5 text-right font-medium">Logs / Bytes</th>
-                  <th className="px-3 py-2.5 text-center font-medium">Amount Leak</th>
-                  <th className="px-3 py-2.5 text-center font-medium">Secret / Key</th>
+                  <th className="px-3.5 py-2.5 text-right font-medium">Gas Used</th>
+                  <th className="px-3.5 py-2.5 text-right font-medium">Calldata (B)</th>
+                  <th className="px-3.5 py-2.5 text-right font-medium">Logs / Bytes</th>
+                  <th className="px-3.5 py-2.5 text-center font-medium">Amount Leak</th>
+                  <th className="px-3.5 py-2.5 text-center font-medium">Secret / Key</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-soft bg-surface font-mono text-[11px]">
@@ -459,14 +507,14 @@ export default function LeakCheckPage() {
                     return (
                       <tr key={row.step}>
                         <td className="px-3.5 py-2 font-sans font-medium text-ink">{row.step}</td>
-                        <td className="px-3 py-2 text-right text-ink">{row.gasUsed.toLocaleString('en-US')}</td>
-                        <td className="px-3 py-2 text-right text-ink-muted">
+                        <td className="px-3.5 py-2 text-right text-ink">{row.gasUsed.toLocaleString('en-US')}</td>
+                        <td className="px-3.5 py-2 text-right text-ink-muted">
                           {row.calldataBytes.toLocaleString('en-US')}
                         </td>
-                        <td className="px-3 py-2 text-right text-ink-muted">
+                        <td className="px-3.5 py-2 text-right text-ink-muted">
                           {row.logCount} / {row.rawLogBytes.toLocaleString('en-US')} B
                         </td>
-                        <td className="px-3 py-2 text-center">
+                        <td className="px-3.5 py-2 text-center">
                           <span
                             className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${
                               row.exposure.plaintextAmountLeaked
@@ -477,7 +525,7 @@ export default function LeakCheckPage() {
                             {row.exposure.plaintextAmountLeaked ? 'YES' : 'NO'}
                           </span>
                         </td>
-                        <td className="px-3 py-2 text-center text-ink-muted">{secretLabel}</td>
+                        <td className="px-3.5 py-2 text-center text-ink-muted">{secretLabel}</td>
                       </tr>
                     );
                   })}
@@ -577,14 +625,17 @@ export default function LeakCheckPage() {
             placeholder="0x… (BSC Testnet transaction hash)"
             className="flex-1 rounded-2xl border border-border-soft bg-canvas px-4 py-3 font-mono text-xs text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
           />
-          <button
+          <motion.button
             type="button"
+            whileHover={!inspecting ? { y: -1 } : undefined}
+            whileTap={!inspecting ? { scale: 0.97 } : undefined}
+            transition={{ type: 'spring', stiffness: 430, damping: 30 }}
             onClick={handleInspectTx}
             disabled={inspecting}
-            className="rounded-2xl bg-sage px-5 py-3 text-sm font-medium text-white transition hover:bg-sage-dark disabled:opacity-50"
+            className="rounded-2xl bg-sage px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-sage-dark disabled:opacity-50"
           >
             {inspecting ? 'Inspecting…' : 'Inspect Logs'}
-          </button>
+          </motion.button>
         </div>
 
         {inspectError && <StatusBanner tone="error">{inspectError}</StatusBanner>}

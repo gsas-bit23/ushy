@@ -11,6 +11,7 @@ import {
   Shuffle,
   Unlock,
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import Link from 'next/link';
 import { useCallback, useState } from 'react';
 import {
@@ -26,7 +27,9 @@ import {
 } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { useAccount, usePublicClient, useReadContract, useWriteContract } from 'wagmi';
+import { LivePulseDot } from '@/components/LivePulseDot';
 import { useUshySdk } from '@/components/Providers';
+import { SealingEnvelope } from '@/components/SealingEnvelope';
 import { StatusBanner } from '@/components/StatusBanner';
 import { CUSDC_ABI, POCKET_ROUTER_ABI } from '@/lib/abis';
 import { buildBoundClaimUrl, buildOpenClaimUrl } from '@/lib/claimFragment';
@@ -48,6 +51,18 @@ const EXPIRY_OPTIONS = [
   { label: '7 days', seconds: 7 * 86_400 },
   { label: '30 days', seconds: 30 * 86_400 },
 ] as const;
+
+const SEND_TABS = [
+  { id: 'private' as const, label: 'Private Send', icon: Send },
+  { id: 'decoy' as const, label: 'Decoy Send', icon: Shuffle },
+  { id: 'link' as const, label: 'Claim Link', icon: Link2 },
+] as const;
+
+const TACTILE_SPRING = {
+  type: 'spring' as const,
+  stiffness: 430,
+  damping: 32,
+};
 
 export default function SendPage() {
   const { address, chainId, isConnected } = useAccount();
@@ -401,7 +416,14 @@ export default function SendPage() {
     <div className="space-y-6">
       <section className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-sage">Send</p>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <p className="text-xs font-medium uppercase tracking-wider text-sage">Send</p>
+            {routerAddress && (
+              <span className="inline-flex items-center rounded-full border border-sage/20 bg-sage-soft/75 px-2.5 py-0.5 text-[11px] font-medium text-sage-dark">
+                <LivePulseDot label="BSC Testnet" />
+              </span>
+            )}
+          </div>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
             Pay without broadcasting the amount
           </h1>
@@ -410,13 +432,15 @@ export default function SendPage() {
           </p>
         </div>
 
-        <Link
-          href="/claim"
-          className="inline-flex items-center gap-1.5 self-start rounded-full border border-border-soft bg-surface px-4 py-2 text-xs font-medium text-ink transition hover:border-sage/40 hover:text-sage-dark sm:self-auto"
-        >
-          <Gift className="h-3.5 w-3.5 text-sage" />
-          <span>Have a claim link?</span>
-        </Link>
+        <motion.div whileHover={{ y: -1.5 }} whileTap={{ scale: 0.97 }} transition={TACTILE_SPRING} className="self-start sm:self-auto">
+          <Link
+            href="/claim"
+            className="inline-flex items-center gap-1.5 rounded-full border border-border-soft bg-surface px-4 py-2 text-xs font-medium text-ink transition-colors hover:border-sage/40 hover:text-sage-dark"
+          >
+            <Gift className="h-3.5 w-3.5 text-sage" />
+            <span>Have a claim link?</span>
+          </Link>
+        </motion.div>
       </section>
 
       {!routerAddress && (
@@ -441,356 +465,411 @@ export default function SendPage() {
               </p>
             </div>
           </div>
-          <button
+          <motion.button
             type="button"
+            whileHover={{ y: -1 }}
+            whileTap={{ scale: 0.97 }}
+            transition={TACTILE_SPRING}
             onClick={handleEnableOperator}
             disabled={Boolean(busyMessage)}
-            className="rounded-full bg-sage px-4 py-2 text-xs font-medium text-white transition hover:bg-sage-dark disabled:opacity-50"
+            className="rounded-full bg-sage px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-sage-dark disabled:opacity-50"
           >
             Enable Private Sending
-          </button>
+          </motion.button>
         </div>
       )}
 
       {/* Sub-mode tabs */}
       <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-surface-muted p-1.5">
-        <button
-          type="button"
-          onClick={() => {
-            setTab('private');
-            setError(null);
-          }}
-          className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-medium transition sm:text-sm ${
-            tab === 'private' ? 'bg-surface text-ink shadow-xs' : 'text-ink-muted hover:text-ink'
-          }`}
-        >
-          <Send className="h-4 w-4" />
-          <span>Private Send</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setTab('decoy');
-            setError(null);
-          }}
-          className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-medium transition sm:text-sm ${
-            tab === 'decoy' ? 'bg-surface text-ink shadow-xs' : 'text-ink-muted hover:text-ink'
-          }`}
-        >
-          <Shuffle className="h-4 w-4" />
-          <span>Decoy Send</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setTab('link');
-            setError(null);
-          }}
-          className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-medium transition sm:text-sm ${
-            tab === 'link' ? 'bg-surface text-ink shadow-xs' : 'text-ink-muted hover:text-ink'
-          }`}
-        >
-          <Link2 className="h-4 w-4" />
-          <span>Claim Link</span>
-        </button>
+        {SEND_TABS.map(({ id, label, icon: Icon }) => {
+          const active = tab === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => {
+                setTab(id);
+                setError(null);
+              }}
+              className={`relative flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-medium transition-colors sm:text-sm ${
+                active ? 'text-ink' : 'text-ink-muted hover:text-ink'
+              }`}
+            >
+              {active && (
+                <motion.span
+                  layoutId="send-mode-tab-pill"
+                  transition={TACTILE_SPRING}
+                  className="absolute inset-0 rounded-xl bg-surface shadow-xs"
+                  aria-hidden="true"
+                />
+              )}
+              <Icon className="relative z-10 h-4 w-4" />
+              <span className="relative z-10">{label}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Private Send */}
-      {tab === 'private' && (
-        <section className="space-y-4 rounded-3xl border border-border-soft bg-surface p-6 shadow-xs">
-          <div>
-            <h2 className="text-base font-semibold text-ink">Direct Private Send</h2>
-            <p className="mt-0.5 text-xs text-ink-muted">
-              Only you and the recipient can decrypt the amount. Public explorers only see that a transfer happened.
-            </p>
-          </div>
-
-          <div className="space-y-3">
-            <label className="block">
-              <span className="text-xs font-medium text-ink-muted">Recipient wallet address</span>
-              <input
-                type="text"
-                value={recipient}
-                onChange={(e) => setRecipient(e.target.value)}
-                placeholder="0x…"
-                className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
-              />
-            </label>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block">
-                <span className="text-xs font-medium text-ink-muted">Amount (cUSDC)</span>
-                <div className="relative mt-1.5">
-                  <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-ink-muted">
-                    $
-                  </span>
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    value={privateAmount}
-                    onChange={(e) => setPrivateAmount(e.target.value)}
-                    placeholder="50.00"
-                    className="w-full rounded-2xl border border-border-soft bg-canvas py-3 pl-8 pr-4 text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
-                  />
-                </div>
-              </label>
-
-              <label className="block">
-                <span className="text-xs font-medium text-ink-muted">Optional note (stored as hash only)</span>
-                <input
-                  type="text"
-                  value={memo}
-                  onChange={(e) => setMemo(e.target.value)}
-                  placeholder="Dinner split"
-                  className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3 text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
-                />
-              </label>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={handlePrivateSend}
-            disabled={!canSubmit}
-            className="w-full rounded-2xl bg-sage py-3 text-sm font-medium text-white transition hover:bg-sage-dark disabled:cursor-not-allowed disabled:opacity-50"
+      <AnimatePresence mode="wait" initial={false}>
+        {/* Private Send */}
+        {tab === 'private' && (
+          <motion.section
+            key="send-private"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            className="space-y-4 rounded-3xl border border-border-soft bg-surface p-6 shadow-xs"
           >
-            {busyMessage ? 'Sending…' : 'Send Privately'}
-          </button>
-        </section>
-      )}
-
-      {/* Decoy Send */}
-      {tab === 'decoy' && (
-        <section className="space-y-4 rounded-3xl border border-border-soft bg-surface p-6 shadow-xs">
-          <div>
-            <h2 className="text-base font-semibold text-ink">3-Way Decoy Send</h2>
-            <p className="mt-0.5 text-xs text-ink-muted">
-              Send your real payment alongside two encrypted $0 transfers in a single transaction.
-            </p>
-          </div>
-
-          <StatusBanner tone="honest" title="What Decoy Send hides — and what it doesn’t">
-            <strong>Hides:</strong> which of the three recipients actually received money (all three transfers look
-            identical on-chain).{' '}
-            <strong>Does not hide:</strong> the three wallet addresses, your address, or the time you sent it. Each
-            decoy recipient can also see their own receipt was $0.
-          </StatusBanner>
-
-          <div className="space-y-3">
-            <div className="grid gap-3 sm:grid-cols-3">
-              <label className="block sm:col-span-2">
-                <span className="text-xs font-medium text-ink-muted">Real recipient address</span>
-                <input
-                  type="text"
-                  value={decoyRealRecipient}
-                  onChange={(e) => setDecoyRealRecipient(e.target.value)}
-                  placeholder="0x…"
-                  className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
-                />
-              </label>
-
-              <label className="block">
-                <span className="text-xs font-medium text-ink-muted">Real amount</span>
-                <div className="relative mt-1.5">
-                  <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-ink-muted">
-                    $
-                  </span>
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    value={decoyAmount}
-                    onChange={(e) => setDecoyAmount(e.target.value)}
-                    placeholder="125.00"
-                    className="w-full rounded-2xl border border-border-soft bg-canvas py-3 pl-8 pr-4 text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
-                  />
-                </div>
-              </label>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block">
-                <span className="text-xs font-medium text-ink-muted">Decoy address #1 ($0)</span>
-                <input
-                  type="text"
-                  value={decoyAddr1}
-                  onChange={(e) => setDecoyAddr1(e.target.value)}
-                  placeholder="0x…"
-                  className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
-                />
-              </label>
-
-              <label className="block">
-                <span className="text-xs font-medium text-ink-muted">Decoy address #2 ($0)</span>
-                <input
-                  type="text"
-                  value={decoyAddr2}
-                  onChange={(e) => setDecoyAddr2(e.target.value)}
-                  placeholder="0x…"
-                  className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
-                />
-              </label>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleDecoySend}
-            disabled={!canSubmit}
-            className="w-full rounded-2xl bg-sage py-3 text-sm font-medium text-white transition hover:bg-sage-dark disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {busyMessage ? 'Sending…' : 'Send with 2 Decoys'}
-          </button>
-        </section>
-      )}
-
-      {/* Claim Links */}
-      {tab === 'link' && (
-        <section className="space-y-4 rounded-3xl border border-border-soft bg-surface p-6 shadow-xs">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-base font-semibold text-ink">Create a Private Claim Link</h2>
+              <h2 className="text-base font-semibold text-ink">Direct Private Send</h2>
               <p className="mt-0.5 text-xs text-ink-muted">
-                Share via DM or QR. The secret stays strictly in the link&apos;s <code className="font-mono">#</code>{' '}
-                fragment and never touches a server.
+                Only you and the recipient can decrypt the amount. Public explorers only see that a transfer happened.
               </p>
             </div>
 
-            <div className="inline-grid grid-cols-2 rounded-full bg-surface-muted p-1">
-              <button
-                type="button"
-                onClick={() => setLinkMode('open')}
-                className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                  linkMode === 'open' ? 'bg-surface text-ink shadow-xs' : 'text-ink-muted hover:text-ink'
-                }`}
-              >
-                Open Link
-              </button>
-              <button
-                type="button"
-                onClick={() => setLinkMode('bound')}
-                className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                  linkMode === 'bound' ? 'bg-surface text-ink shadow-xs' : 'text-ink-muted hover:text-ink'
-                }`}
-              >
-                Recipient-Bound
-              </button>
-            </div>
-          </div>
-
-          <StatusBanner tone="info">
-            {linkMode === 'open' ? (
-              <>
-                <strong>Open Link (recommended):</strong> No recipient address needed. A one-time signing key is
-                created in your browser — only its public address is stored on-chain, and the private key lives solely
-                inside the link&apos;s <code className="font-mono">#fragment</code>.
-              </>
-            ) : (
-              <>
-                <strong>Recipient-Bound Link:</strong> Locked to one specific wallet address so even if the link leaks,
-                only that address can claim it.
-              </>
-            )}
-          </StatusBanner>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block">
-              <span className="text-xs font-medium text-ink-muted">Amount to lock (cUSDC)</span>
-              <div className="relative mt-1.5">
-                <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-ink-muted">
-                  $
-                </span>
+            <div className="space-y-3">
+              <label className="block">
+                <span className="text-xs font-medium text-ink-muted">Recipient wallet address</span>
                 <input
                   type="text"
-                  inputMode="decimal"
-                  value={linkAmount}
-                  onChange={(e) => setLinkAmount(e.target.value)}
-                  placeholder="75.00"
-                  className="w-full rounded-2xl border border-border-soft bg-canvas py-3 pl-8 pr-4 text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
+                  value={recipient}
+                  onChange={(e) => setRecipient(e.target.value)}
+                  placeholder="0x…"
+                  className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
                 />
+              </label>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block">
+                  <span className="text-xs font-medium text-ink-muted">Amount (cUSDC)</span>
+                  <div className="relative mt-1.5">
+                    <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-ink-muted">
+                      $
+                    </span>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={privateAmount}
+                      onChange={(e) => setPrivateAmount(e.target.value)}
+                      placeholder="50.00"
+                      className="w-full rounded-2xl border border-border-soft bg-canvas py-3 pl-8 pr-4 text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
+                    />
+                  </div>
+                </label>
+
+                <label className="block">
+                  <span className="text-xs font-medium text-ink-muted">Optional note (stored as hash only)</span>
+                  <input
+                    type="text"
+                    value={memo}
+                    onChange={(e) => setMemo(e.target.value)}
+                    placeholder="Dinner split"
+                    className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3 text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
+                  />
+                </label>
               </div>
-            </label>
+            </div>
 
-            <label className="block">
-              <span className="text-xs font-medium text-ink-muted">Expires after (reclaimable if unclaimed)</span>
-              <select
-                value={linkExpirySec}
-                onChange={(e) => setLinkExpirySec(Number(e.target.value))}
-                className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3 text-sm text-ink focus:border-sage focus:outline-none"
-              >
-                {EXPIRY_OPTIONS.map((opt) => (
-                  <option key={opt.seconds} value={opt.seconds}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+            <motion.button
+              type="button"
+              whileHover={canSubmit ? { y: -1 } : undefined}
+              whileTap={canSubmit ? { scale: 0.985 } : undefined}
+              transition={TACTILE_SPRING}
+              onClick={handlePrivateSend}
+              disabled={!canSubmit}
+              className="w-full rounded-2xl bg-sage py-3 text-sm font-medium text-white transition-colors hover:bg-sage-dark disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {busyMessage ? 'Sending…' : 'Send Privately'}
+            </motion.button>
+          </motion.section>
+        )}
 
-          {linkMode === 'bound' && (
-            <label className="block">
-              <span className="text-xs font-medium text-ink-muted">Intended recipient wallet address</span>
-              <input
-                type="text"
-                value={boundRecipient}
-                onChange={(e) => setBoundRecipient(e.target.value)}
-                placeholder="0x…"
-                className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
-              />
-            </label>
-          )}
-
-          <button
-            type="button"
-            onClick={handleCreateClaimLink}
-            disabled={!canSubmit}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-sage py-3 text-sm font-medium text-white transition hover:bg-sage-dark disabled:cursor-not-allowed disabled:opacity-50"
+        {/* Decoy Send */}
+        {tab === 'decoy' && (
+          <motion.section
+            key="send-decoy"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            className="space-y-4 rounded-3xl border border-border-soft bg-surface p-6 shadow-xs"
           >
-            <KeyRound className="h-4 w-4" />
-            <span>{busyMessage ? 'Creating link…' : 'Create Private Claim Link'}</span>
-          </button>
-
-          {generatedUrl && (
-            <div className="space-y-2 rounded-2xl border border-sage/30 bg-sage-soft/70 p-4">
-              <p className="text-xs font-medium text-sage-dark">
-                Your private claim link is ready — copy it now (we do not store it anywhere):
+            <div>
+              <h2 className="text-base font-semibold text-ink">3-Way Decoy Send</h2>
+              <p className="mt-0.5 text-xs text-ink-muted">
+                Send your real payment alongside two encrypted $0 transfers in a single transaction.
               </p>
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  readOnly
-                  value={generatedUrl}
-                  className="min-w-0 flex-1 rounded-xl border border-sage/20 bg-surface px-3 py-2 font-mono text-xs text-ink"
-                />
+            </div>
+
+            <StatusBanner tone="honest" title="What Decoy Send hides — and what it doesn’t">
+              <strong>Hides:</strong> which of the three recipients actually received money (all three transfers look
+              identical on-chain).{' '}
+              <strong>Does not hide:</strong> the three wallet addresses, your address, or the time you sent it. Each
+              decoy recipient can also see their own receipt was $0.
+            </StatusBanner>
+
+            <div className="space-y-3">
+              <div className="grid gap-3 sm:grid-cols-3">
+                <label className="block sm:col-span-2">
+                  <span className="text-xs font-medium text-ink-muted">Real recipient address</span>
+                  <input
+                    type="text"
+                    value={decoyRealRecipient}
+                    onChange={(e) => setDecoyRealRecipient(e.target.value)}
+                    placeholder="0x…"
+                    className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
+                  />
+                </label>
+
+                <label className="block">
+                  <span className="text-xs font-medium text-ink-muted">Real amount</span>
+                  <div className="relative mt-1.5">
+                    <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-ink-muted">
+                      $
+                    </span>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={decoyAmount}
+                      onChange={(e) => setDecoyAmount(e.target.value)}
+                      placeholder="125.00"
+                      className="w-full rounded-2xl border border-border-soft bg-canvas py-3 pl-8 pr-4 text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
+                    />
+                  </div>
+                </label>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block">
+                  <span className="text-xs font-medium text-ink-muted">Decoy address #1 ($0)</span>
+                  <input
+                    type="text"
+                    value={decoyAddr1}
+                    onChange={(e) => setDecoyAddr1(e.target.value)}
+                    placeholder="0x…"
+                    className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
+                  />
+                </label>
+
+                <label className="block">
+                  <span className="text-xs font-medium text-ink-muted">Decoy address #2 ($0)</span>
+                  <input
+                    type="text"
+                    value={decoyAddr2}
+                    onChange={(e) => setDecoyAddr2(e.target.value)}
+                    placeholder="0x…"
+                    className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
+                  />
+                </label>
+              </div>
+            </div>
+
+            <motion.button
+              type="button"
+              whileHover={canSubmit ? { y: -1 } : undefined}
+              whileTap={canSubmit ? { scale: 0.985 } : undefined}
+              transition={TACTILE_SPRING}
+              onClick={handleDecoySend}
+              disabled={!canSubmit}
+              className="w-full rounded-2xl bg-sage py-3 text-sm font-medium text-white transition-colors hover:bg-sage-dark disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {busyMessage ? 'Sending…' : 'Send with 2 Decoys'}
+            </motion.button>
+          </motion.section>
+        )}
+
+        {/* Claim Links */}
+        {tab === 'link' && (
+          <motion.section
+            key="send-link"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            className="space-y-4 rounded-3xl border border-border-soft bg-surface p-6 shadow-xs"
+          >
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="text-base font-semibold text-ink">Create a Private Claim Link</h2>
+                <p className="mt-0.5 text-xs text-ink-muted">
+                  Share via DM or QR. The secret stays strictly in the link&apos;s <code className="font-mono">#</code>{' '}
+                  fragment and never touches a server.
+                </p>
+              </div>
+
+              <div className="inline-grid grid-cols-2 rounded-full bg-surface-muted p-1">
                 <button
                   type="button"
-                  onClick={handleCopyUrl}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-sage px-3.5 py-2 text-xs font-medium text-white hover:bg-sage-dark"
+                  onClick={() => setLinkMode('open')}
+                  className={`relative rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+                    linkMode === 'open' ? 'text-ink' : 'text-ink-muted hover:text-ink'
+                  }`}
                 >
-                  {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                  <span>{copied ? 'Copied' : 'Copy'}</span>
+                  {linkMode === 'open' && (
+                    <motion.span
+                      layoutId="send-link-mode-pill"
+                      transition={TACTILE_SPRING}
+                      className="absolute inset-0 rounded-full bg-surface shadow-xs"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="relative z-10">Open Link</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLinkMode('bound')}
+                  className={`relative rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+                    linkMode === 'bound' ? 'text-ink' : 'text-ink-muted hover:text-ink'
+                  }`}
+                >
+                  {linkMode === 'bound' && (
+                    <motion.span
+                      layoutId="send-link-mode-pill"
+                      transition={TACTILE_SPRING}
+                      className="absolute inset-0 rounded-full bg-surface shadow-xs"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="relative z-10">Recipient-Bound</span>
                 </button>
               </div>
             </div>
-          )}
-        </section>
-      )}
+
+            <StatusBanner tone="info">
+              {linkMode === 'open' ? (
+                <>
+                  <strong>Open Link (recommended):</strong> No recipient address needed. A one-time signing key is
+                  created in your browser — only its public address is stored on-chain, and the private key lives solely
+                  inside the link&apos;s <code className="font-mono">#fragment</code>.
+                </>
+              ) : (
+                <>
+                  <strong>Recipient-Bound Link:</strong> Locked to one specific wallet address so even if the link leaks,
+                  only that address can claim it.
+                </>
+              )}
+            </StatusBanner>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block">
+                <span className="text-xs font-medium text-ink-muted">Amount to lock (cUSDC)</span>
+                <div className="relative mt-1.5">
+                  <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-ink-muted">
+                    $
+                  </span>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={linkAmount}
+                    onChange={(e) => setLinkAmount(e.target.value)}
+                    placeholder="75.00"
+                    className="w-full rounded-2xl border border-border-soft bg-canvas py-3 pl-8 pr-4 text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
+                  />
+                </div>
+              </label>
+
+              <label className="block">
+                <span className="text-xs font-medium text-ink-muted">Expires after (reclaimable if unclaimed)</span>
+                <select
+                  value={linkExpirySec}
+                  onChange={(e) => setLinkExpirySec(Number(e.target.value))}
+                  className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3 text-sm text-ink focus:border-sage focus:outline-none"
+                >
+                  {EXPIRY_OPTIONS.map((opt) => (
+                    <option key={opt.seconds} value={opt.seconds}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            {linkMode === 'bound' && (
+              <label className="block">
+                <span className="text-xs font-medium text-ink-muted">Intended recipient wallet address</span>
+                <input
+                  type="text"
+                  value={boundRecipient}
+                  onChange={(e) => setBoundRecipient(e.target.value)}
+                  placeholder="0x…"
+                  className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
+                />
+              </label>
+            )}
+
+            <motion.button
+              type="button"
+              whileHover={canSubmit ? { y: -1 } : undefined}
+              whileTap={canSubmit ? { scale: 0.985 } : undefined}
+              transition={TACTILE_SPRING}
+              onClick={handleCreateClaimLink}
+              disabled={!canSubmit}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-sage py-3 text-sm font-medium text-white transition-colors hover:bg-sage-dark disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <KeyRound className="h-4 w-4" />
+              <span>{busyMessage ? 'Creating link…' : 'Create Private Claim Link'}</span>
+            </motion.button>
+
+            <AnimatePresence>
+              {generatedUrl && (
+                <motion.div
+                  key="generated-claim-link"
+                  initial={{ opacity: 0, y: 10, scale: 0.985 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={TACTILE_SPRING}
+                  className="space-y-3 rounded-2xl border border-sage/30 bg-sage-soft/70 p-4"
+                >
+                  <SealingEnvelope
+                    mode="seal"
+                    label="Your private claim link is sealed and ready"
+                    sublabel="Copy it now — the claiming secret lives strictly in the # fragment and is never stored."
+                  />
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      readOnly
+                      value={generatedUrl}
+                      className="min-w-0 flex-1 rounded-xl border border-sage/20 bg-surface px-3 py-2 font-mono text-xs text-ink"
+                    />
+                    <motion.button
+                      type="button"
+                      whileHover={{ y: -1 }}
+                      whileTap={{ scale: 0.95 }}
+                      transition={TACTILE_SPRING}
+                      onClick={handleCopyUrl}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-sage px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-sage-dark"
+                    >
+                      {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                      <span>{copied ? 'Copied' : 'Copy'}</span>
+                    </motion.button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </motion.section>
+        )}
+      </AnimatePresence>
 
       {busyMessage && <p className="text-xs font-medium text-sage-dark">{busyMessage}</p>}
 
       {error && <StatusBanner tone="error">{error}</StatusBanner>}
 
       {lastTxHash && (
-        <StatusBanner tone="success" title="Transaction confirmed">
-          <a
-            href={`${BSCSCAN_TESTNET_URL}/tx/${lastTxHash}`}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 underline"
-          >
-            <span>Inspect on BscScan</span>
-            <ExternalLink className="h-3 w-3" />
-          </a>
-        </StatusBanner>
+        <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={TACTILE_SPRING}>
+          <StatusBanner tone="success" title="Transaction confirmed">
+            <a
+              href={`${BSCSCAN_TESTNET_URL}/tx/${lastTxHash}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 underline"
+            >
+              <span>Inspect on BscScan</span>
+              <ExternalLink className="h-3 w-3" />
+            </a>
+          </StatusBanner>
+        </motion.div>
       )}
     </div>
   );

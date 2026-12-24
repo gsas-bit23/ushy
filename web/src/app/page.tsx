@@ -12,9 +12,11 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import Link from 'next/link';
 import { useCallback, useState } from 'react';
 import { useAccount, useReadContract } from 'wagmi';
+import { PocketHero } from '@/components/PocketHero';
 import { StatusBanner } from '@/components/StatusBanner';
 import { useUshySdk } from '@/components/Providers';
 import { CUSDC_ABI, ERC20_ABI } from '@/lib/abis';
@@ -29,6 +31,12 @@ import { formatUsd, friendlyError, parseUsdInput, shortHandle } from '@/lib/form
 import { isEncryptedValueZero } from '@/lib/zama';
 
 type ShieldMode = 'shield' | 'unshield';
+
+const TACTILE_SPRING = {
+  type: 'spring' as const,
+  stiffness: 430,
+  damping: 30,
+};
 
 export default function PocketPage() {
   const { address, chainId, isConnected } = useAccount();
@@ -139,26 +147,28 @@ export default function PocketPage() {
 
   return (
     <div className="space-y-6">
-      <section className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+      <PocketHero />
+
+      <section className="flex flex-col justify-between gap-3 pt-1 sm:flex-row sm:items-end">
         <div>
           <p className="text-xs font-medium uppercase tracking-wider text-sage">Your Pocket</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-            Quiet balances, your pace
-          </h1>
-          <p className="mt-1.5 max-w-xl text-sm text-ink-muted">
-            Keep everyday USDC in your private pocket so transfers stay hidden from public block explorers.
-          </p>
+          <h2 className="mt-1 text-lg font-semibold tracking-tight text-ink sm:text-xl">
+            Wallet &amp; Private Balances
+          </h2>
         </div>
         {isConnected && (
-          <button
+          <motion.button
             type="button"
+            whileHover={{ y: -1 }}
+            whileTap={{ scale: 0.96 }}
+            transition={TACTILE_SPRING}
             onClick={handleRefresh}
             disabled={loadingPublic || loadingPrivateHandle}
             className="inline-flex items-center gap-1.5 self-start rounded-full border border-border-soft bg-surface px-3.5 py-1.5 text-xs font-medium text-ink-muted transition hover:text-ink sm:self-auto"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loadingPublic || loadingPrivateHandle ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
-          </button>
+          </motion.button>
         )}
       </section>
 
@@ -178,7 +188,11 @@ export default function PocketPage() {
 
       {/* Balances */}
       <section className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-3xl border border-border-soft bg-surface p-6 shadow-xs">
+        <motion.div
+          whileHover={{ y: -2 }}
+          transition={TACTILE_SPRING}
+          className="rounded-3xl border border-border-soft bg-surface p-6 shadow-xs"
+        >
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium uppercase tracking-wider text-ink-muted">Public Wallet</span>
             <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-[11px] font-medium text-ink-muted">
@@ -189,9 +203,13 @@ export default function PocketPage() {
             {isConnected && typeof publicBalance === 'bigint' ? formatUsd(publicBalance) : '—'}
           </p>
           <p className="mt-1 text-xs text-ink-muted">USDCMock · Standard public balance</p>
-        </div>
+        </motion.div>
 
-        <div className="rounded-3xl border border-sage/25 bg-surface p-6 shadow-xs">
+        <motion.div
+          whileHover={{ y: -2 }}
+          transition={TACTILE_SPRING}
+          className="rounded-3xl border border-sage/25 bg-surface p-6 shadow-xs"
+        >
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-sage">
               <Lock className="h-3.5 w-3.5" />
@@ -203,15 +221,27 @@ export default function PocketPage() {
           </div>
 
           <div className="mt-4 flex items-baseline justify-between gap-3">
-            <p className="text-3xl font-semibold tracking-tight text-ink">
-              {revealedBalance !== null ? formatUsd(revealedBalance) : isConnected ? '••••••' : '—'}
-            </p>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.p
+                key={revealedBalance !== null ? 'revealed' : 'hidden'}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.2 }}
+                className="text-3xl font-semibold tracking-tight text-ink"
+              >
+                {revealedBalance !== null ? formatUsd(revealedBalance) : isConnected ? '••••••' : '—'}
+              </motion.p>
+            </AnimatePresence>
             {isConnected && (
-              <button
+              <motion.button
                 type="button"
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.96 }}
+                transition={TACTILE_SPRING}
                 onClick={revealedBalance !== null ? () => setRevealedBalance(null) : handleRevealBalance}
                 disabled={revealing || !onBscTestnet || !sdk}
-                className="inline-flex items-center gap-1.5 rounded-full bg-sage-soft px-3 py-1.5 text-xs font-medium text-sage-dark transition hover:bg-sage/15 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-full bg-sage-soft px-3 py-1.5 text-xs font-medium text-sage-dark transition-colors hover:bg-sage/15 disabled:opacity-50"
               >
                 {revealedBalance !== null ? (
                   <>
@@ -224,7 +254,7 @@ export default function PocketPage() {
                     <span>{revealing ? 'Decrypting…' : 'Tap to reveal'}</span>
                   </>
                 )}
-              </button>
+              </motion.button>
             )}
           </div>
 
@@ -237,7 +267,7 @@ export default function PocketPage() {
           </p>
 
           {revealError && <p className="mt-2 text-xs text-red-700">{revealError}</p>}
-        </div>
+        </motion.div>
       </section>
 
       {/* Shield / Unshield panel */}
@@ -256,12 +286,20 @@ export default function PocketPage() {
                 setMode('shield');
                 setActionError(null);
               }}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
-                mode === 'shield' ? 'bg-surface text-ink shadow-xs' : 'text-ink-muted hover:text-ink'
+              className={`relative inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                mode === 'shield' ? 'text-ink' : 'text-ink-muted hover:text-ink'
               }`}
             >
-              <ArrowDownToLine className="h-3.5 w-3.5" />
-              <span>Shield (Wrap)</span>
+              {mode === 'shield' && (
+                <motion.span
+                  layoutId="pocket-shield-mode-pill"
+                  transition={TACTILE_SPRING}
+                  className="absolute inset-0 rounded-full bg-surface shadow-xs"
+                  aria-hidden="true"
+                />
+              )}
+              <ArrowDownToLine className="relative z-10 h-3.5 w-3.5" />
+              <span className="relative z-10">Shield (Wrap)</span>
             </button>
             <button
               type="button"
@@ -269,12 +307,20 @@ export default function PocketPage() {
                 setMode('unshield');
                 setActionError(null);
               }}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
-                mode === 'unshield' ? 'bg-surface text-ink shadow-xs' : 'text-ink-muted hover:text-ink'
+              className={`relative inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                mode === 'unshield' ? 'text-ink' : 'text-ink-muted hover:text-ink'
               }`}
             >
-              <ArrowUpFromLine className="h-3.5 w-3.5" />
-              <span>Unshield (Unwrap)</span>
+              {mode === 'unshield' && (
+                <motion.span
+                  layoutId="pocket-shield-mode-pill"
+                  transition={TACTILE_SPRING}
+                  className="absolute inset-0 rounded-full bg-surface shadow-xs"
+                  aria-hidden="true"
+                />
+              )}
+              <ArrowUpFromLine className="relative z-10 h-3.5 w-3.5" />
+              <span className="relative z-10">Unshield (Unwrap)</span>
             </button>
           </div>
         </div>
@@ -305,14 +351,17 @@ export default function PocketPage() {
             </span>
           </div>
 
-          <button
+          <motion.button
             type="button"
+            whileHover={{ y: -1 }}
+            whileTap={{ scale: 0.98 }}
+            transition={TACTILE_SPRING}
             onClick={handleShieldOrUnshield}
             disabled={!onBscTestnet || !sdk || Boolean(busyStep)}
-            className="rounded-2xl bg-sage px-6 py-3 text-sm font-medium text-white transition hover:bg-sage-dark disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-2xl bg-sage px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-sage-dark disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busyStep ? 'Working…' : mode === 'shield' ? 'Shield into Pocket' : 'Unshield to Wallet'}
-          </button>
+          </motion.button>
         </div>
 
         {busyStep && <p className="mt-3 text-xs text-sage-dark">{busyStep}</p>}
@@ -324,7 +373,12 @@ export default function PocketPage() {
         )}
 
         {txHash && (
-          <div className="mt-4">
+          <motion.div
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={TACTILE_SPRING}
+            className="mt-4"
+          >
             <StatusBanner tone="success" title={mode === 'shield' ? 'Shielded into your pocket' : 'Unshielded to public wallet'}>
               <a
                 href={`${BSCSCAN_TESTNET_URL}/tx/${txHash}`}
@@ -336,35 +390,43 @@ export default function PocketPage() {
                 <ExternalLink className="h-3 w-3" />
               </a>
             </StatusBanner>
-          </div>
+          </motion.div>
         )}
       </section>
 
       {/* Quick actions & Testnet faucet */}
       <section className="grid gap-4 sm:grid-cols-3">
-        <Link
-          href="/send"
-          className="group rounded-3xl border border-border-soft bg-surface p-5 transition hover:border-sage/40"
-        >
-          <Send className="h-5 w-5 text-sage" />
-          <h3 className="mt-3 text-sm font-semibold text-ink group-hover:text-sage-dark">Send quietly</h3>
-          <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-            Direct private transfers, 3-way decoy sends, or shareable claim links.
-          </p>
-        </Link>
+        <motion.div whileHover={{ y: -2.5 }} whileTap={{ scale: 0.985 }} transition={TACTILE_SPRING}>
+          <Link
+            href="/send"
+            className="group block h-full rounded-3xl border border-border-soft bg-surface p-5 transition-colors hover:border-sage/40"
+          >
+            <Send className="h-5 w-5 text-sage" />
+            <h3 className="mt-3 text-sm font-semibold text-ink group-hover:text-sage-dark">Send quietly</h3>
+            <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+              Direct private transfers, 3-way decoy sends, or shareable claim links.
+            </p>
+          </Link>
+        </motion.div>
 
-        <Link
-          href="/prove"
-          className="group rounded-3xl border border-border-soft bg-surface p-5 transition hover:border-sage/40"
-        >
-          <ShieldCheck className="h-5 w-5 text-sage" />
-          <h3 className="mt-3 text-sm font-semibold text-ink group-hover:text-sage-dark">Prove &ldquo;I can cover $X&rdquo;</h3>
-          <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-            Give a landlord a yes/no check or share expiring receipts with your accountant.
-          </p>
-        </Link>
+        <motion.div whileHover={{ y: -2.5 }} whileTap={{ scale: 0.985 }} transition={TACTILE_SPRING}>
+          <Link
+            href="/prove"
+            className="group block h-full rounded-3xl border border-border-soft bg-surface p-5 transition-colors hover:border-sage/40"
+          >
+            <ShieldCheck className="h-5 w-5 text-sage" />
+            <h3 className="mt-3 text-sm font-semibold text-ink group-hover:text-sage-dark">Prove &ldquo;I can cover $X&rdquo;</h3>
+            <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+              Give a landlord a yes/no check or share expiring receipts with your accountant.
+            </p>
+          </Link>
+        </motion.div>
 
-        <div className="rounded-3xl border border-border-soft bg-surface-muted/60 p-5">
+        <motion.div
+          whileHover={{ y: -2.5 }}
+          transition={TACTILE_SPRING}
+          className="rounded-3xl border border-border-soft bg-surface-muted/60 p-5"
+        >
           <Sparkles className="h-5 w-5 text-ink-muted" />
           <h3 className="mt-3 text-sm font-semibold text-ink">Need test gas?</h3>
           <p className="mt-1 text-xs leading-relaxed text-ink-muted">
@@ -379,7 +441,7 @@ export default function PocketPage() {
             <span>Open BSC Testnet Faucet</span>
             <ExternalLink className="h-3 w-3" />
           </a>
-        </div>
+        </motion.div>
       </section>
     </div>
   );

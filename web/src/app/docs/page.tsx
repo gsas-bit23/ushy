@@ -1,4 +1,7 @@
+'use client';
+
 import { BookOpen, Eye, Gift, Lock, Send, ShieldCheck, UserCheck } from 'lucide-react';
+import { motion } from 'motion/react';
 import Link from 'next/link';
 
 const GUIDE_SECTIONS = [
@@ -34,6 +37,12 @@ const GUIDE_SECTIONS = [
   },
 ] as const;
 
+const CARD_SPRING = {
+  type: 'spring' as const,
+  stiffness: 360,
+  damping: 30,
+};
+
 export default function GuidePage() {
   return (
     <div className="space-y-8">
@@ -52,8 +61,19 @@ export default function GuidePage() {
       </section>
 
       <section className="space-y-4">
-        {GUIDE_SECTIONS.map(({ icon: Icon, title, body, note }) => (
-          <article key={title} className="rounded-3xl border border-border-soft bg-surface p-6 shadow-xs">
+        {GUIDE_SECTIONS.map(({ icon: Icon, title, body, note }, idx) => (
+          <motion.article
+            key={title}
+            initial={{ opacity: 0, y: 12 }}
+            whileInView={{
+              opacity: 1,
+              y: 0,
+              transition: { ...CARD_SPRING, delay: Math.min(idx * 0.05, 0.2) },
+            }}
+            viewport={{ once: true, amount: 0.15 }}
+            whileHover={{ y: -2, transition: CARD_SPRING }}
+            className="rounded-3xl border border-border-soft bg-surface p-6 shadow-xs"
+          >
             <div className="flex items-start gap-3.5">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-sage-soft text-sage-dark">
                 <Icon className="h-5 w-5" />
@@ -66,11 +86,17 @@ export default function GuidePage() {
                 </p>
               </div>
             </div>
-          </article>
+          </motion.article>
         ))}
       </section>
 
-      <section className="rounded-3xl border border-amber-ink/15 bg-amber-soft/60 p-6">
+      <motion.section
+        initial={{ opacity: 0, y: 12 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.2 }}
+        transition={CARD_SPRING}
+        className="rounded-3xl border border-amber-ink/15 bg-amber-soft/60 p-6"
+      >
         <div className="flex items-center gap-2">
           <Eye className="h-4 w-4 text-amber-ink" />
           <h2 className="text-base font-semibold text-ink">What stays public (our honesty promise)</h2>
@@ -86,15 +112,20 @@ export default function GuidePage() {
           <li>When you grant or revoke an accountant&apos;s receipt access.</li>
           <li>Your internet IP address when your wallet talks to a public network provider.</li>
         </ul>
-        <div className="mt-4">
+        <motion.div
+          whileHover={{ y: -1 }}
+          whileTap={{ scale: 0.97 }}
+          transition={CARD_SPRING}
+          className="mt-4 inline-block"
+        >
           <Link
             href="/leak-check"
-            className="inline-flex items-center gap-1.5 rounded-full bg-surface px-4 py-2 text-xs font-medium text-ink shadow-xs transition hover:bg-canvas"
+            className="inline-flex items-center gap-1.5 rounded-full bg-surface px-4 py-2 text-xs font-medium text-ink shadow-xs transition-colors hover:bg-canvas"
           >
             <span>See live proof in Leak Check</span>
           </Link>
-        </div>
-      </section>
+        </motion.div>
+      </motion.section>
     </div>
   );
 }
