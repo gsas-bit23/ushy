@@ -1,0 +1,4341 @@
+{
+  "metadata": {
+    "product": "Ushy (bnb-private-account)",
+    "label": "LIVE BSC TESTNET (chain 97)",
+    "mode": "bsc-testnet",
+    "chainId": 97,
+    "network": "bscTestnet",
+    "generatedAt": "2026-12-24T11:03:25.966Z",
+    "gitCommit": "72ef35a3b805989ec77ddc192f15bc4d085a0cce",
+    "compiler": {
+      "solidity": "0.8.27",
+      "optimizerEnabled": true,
+      "optimizerRuns": 200,
+      "evmVersion": "cancun"
+    },
+    "packages": {
+      "@fhevm/solidity": "0.14.9",
+      "@openzeppelin/confidential-contracts": "0.5.3",
+      "@openzeppelin/contracts": "5.6.1",
+      "@fhevm/hardhat-plugin-v3": "0.14.2",
+      "@fhevm/sdk": "0.14.9",
+      "hardhat": "3.20.0",
+      "viem": "2.58.15",
+      "typescript": "6.0.3"
+    },
+    "timingNote": "live BSC Testnet RPC + Zama testnet relayer",
+    "liveGasPriceWei": "100000000",
+    "liveGasPriceGwei": "0.1",
+    "contracts": {
+      "erc20Baseline": "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
+      "cToken": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "pocketRouter": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+      "balanceProofDesk": "0xA10Fdd2EFc21B4AbA2E30013A76EeAa1bE067639",
+      "acl": "0x9Adac873Ae2f737AF011f0778305Cff0B220ac36"
+    }
+  },
+  "deployments": [],
+  "transactions": [
+    {
+      "scenario": "1_public_erc20_baseline",
+      "step": "USDCMock.transfer (baseline)",
+      "txHash": "0x674a9501ebd534f769cc2ac6042f0e653b092a45f96db1dc3fd5ebbabc4e870f",
+      "blockNumber": 150329565,
+      "from": "0x6f9ac937d6621226943fd3bb9a5b7e33ec81a616",
+      "to": "0xf468c93b4f9c5fc72698d0674b7c5c61ced124dc",
+      "gasUsed": 52153,
+      "effectiveGasPriceWei": "200000000",
+      "effectiveGasPriceGwei": "0.2",
+      "txCostWei": "10430600000000",
+      "txCostTbnb": "0.0000104306",
+      "calldataBytes": 68,
+      "calldataZeroBytes": 40,
+      "calldataNonZeroBytes": 28,
+      "intrinsicGas": 21608,
+      "executionGas": 30545,
+      "logCount": 1,
+      "rawLogBytes": 128,
+      "timing": {
+        "wallMs": 4087.45,
+        "encryptMs": null,
+        "submitMs": 47.18,
+        "confirmMs": 4033.19,
+        "submitToMinedMs": 4080.37,
+        "decryptMs": null,
+        "note": "live BSC Testnet RPC + Zama testnet relayer"
+      },
+      "hcu": {
+        "globalHcu": 0,
+        "depthHcu": 0
+      },
+      "exposure": {
+        "plaintextAmountLeaked": true,
+        "plaintextAmountInInput": true,
+        "plaintextAmountInLogs": true,
+        "plaintextAmountInDecodedArgs": true,
+        "plaintextAmountMatches": [
+          "erc20Transfer(123.456789) (tx.input)",
+          "sendPrivate(123.456789) (tx.input)",
+          "erc20Transfer(123.456789) (log#0:Transfer:raw)",
+          "erc20Transfer(123.456789) (log#0:Transfer:decoded)",
+          "sendPrivate(123.456789) (log#0:Transfer:raw)",
+          "sendPrivate(123.456789) (log#0:Transfer:decoded)"
+        ],
+        "secretOrKeyLeaked": false,
+        "secretOrKeyInInput": false,
+        "secretOrKeyInLogs": false,
+        "secretOrKeyMatches": [],
+        "senderAddressVisible": true,
+        "recipientAddressVisible": true,
+        "thresholdRungVisible": null,
+        "accountantAddressVisible": null,
+        "claimSignerVisible": null,
+        "encryptedInputHandlesNote": "Plaintext EVM transaction (no FHE input handles or proofs)."
+      },
+      "decodedLogs": [
+        {
+          "logIndex": 0,
+          "address": "0xf468c93b4f9c5fc72698d0674b7c5c61ced124dc",
+          "contractLabel": "ERC20Baseline",
+          "eventName": "Transfer",
+          "topic0": "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "from": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "to": "0x57aEd5f9e6803bC8778F8f3C926A687cbeb60F6F",
+            "value": "123456789"
+          },
+          "matchedPlaintextAmounts": [
+            "erc20Transfer(123.456789):raw",
+            "erc20Transfer(123.456789):decoded",
+            "sendPrivate(123.456789):raw",
+            "sendPrivate(123.456789):decoded"
+          ],
+          "matchedSecrets": []
+        }
+      ]
+    },
+    {
+      "scenario": "2_private_send",
+      "step": "PocketRouter.sendPrivate",
+      "txHash": "0x979bd6e82cbb9fc52ecc5fea9511294cd8edc0e89a8f28837f680d30004dce8d",
+      "blockNumber": 150329583,
+      "from": "0x6f9ac937d6621226943fd3bb9a5b7e33ec81a616",
+      "to": "0x74989bf4e70f4886eeeaed0a1d52cb698248b498",
+      "gasUsed": 836107,
+      "effectiveGasPriceWei": "100000000",
+      "effectiveGasPriceGwei": "0.1",
+      "txCostWei": "83610700000000",
+      "txCostTbnb": "0.0000836107",
+      "calldataBytes": 420,
+      "calldataZeroBytes": 119,
+      "calldataNonZeroBytes": 301,
+      "intrinsicGas": 26292,
+      "executionGas": 809815,
+      "logCount": 20,
+      "rawLogBytes": 3360,
+      "timing": {
+        "wallMs": 213343.81,
+        "encryptMs": 4324.74,
+        "submitMs": 78.94,
+        "confirmMs": 4030.23,
+        "submitToMinedMs": 4109.17,
+        "decryptMs": 204902.29,
+        "note": "live BSC Testnet RPC + Zama testnet relayer"
+      },
+      "hcu": {
+        "globalHcu": "n/a on live rpc",
+        "depthHcu": "n/a on live rpc"
+      },
+      "exposure": {
+        "plaintextAmountLeaked": false,
+        "plaintextAmountInInput": false,
+        "plaintextAmountInLogs": false,
+        "plaintextAmountInDecodedArgs": false,
+        "plaintextAmountMatches": [],
+        "secretOrKeyLeaked": false,
+        "secretOrKeyInInput": false,
+        "secretOrKeyInLogs": false,
+        "secretOrKeyMatches": [],
+        "senderAddressVisible": true,
+        "recipientAddressVisible": true,
+        "thresholdRungVisible": null,
+        "accountantAddressVisible": null,
+        "claimSignerVisible": null,
+        "encryptedInputHandlesNote": "Encrypted input handles and ZK input proofs in calldata are expected ciphertext artifacts, not plaintext leaks; calldataBytes includes them."
+      },
+      "decodedLogs": [
+        {
+          "logIndex": 0,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0xdc370db33589e73371dc3ee42c789c003d336eefcb7c3f56fe0f51ae5b1d9702",
+          "topicCount": 2,
+          "dataBytes": 448,
+          "rawBytes": 512,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 1,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x38c3a63c4230de5b741f494ffb54e3087104030279bc7bccee8ad9ad31712b21",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 2,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0xeb6d37bd271abe1395b21d6d78f3487d6584862872c29ffd3f90736ee99b7393",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 3,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x60be9d61aad849facc28c38b048cb5c4be3420b8fa2233e08cfa06be1b6d1c3e",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 4,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "handle": "0x583d1897c697a45edb934205168766781522885457ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 5,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "handle": "0x583d1897c697a45edb934205168766781522885457ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 6,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x063ccd1bba45151d91f6a418065047a3d048d058a922535747bb2b575a01d236",
+          "topicCount": 2,
+          "dataBytes": 96,
+          "rawBytes": 160,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 7,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x60be9d61aad849facc28c38b048cb5c4be3420b8fa2233e08cfa06be1b6d1c3e",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 8,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x063ccd1bba45151d91f6a418065047a3d048d058a922535747bb2b575a01d236",
+          "topicCount": 2,
+          "dataBytes": 96,
+          "rawBytes": 160,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 9,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0xdb9050d65240431621d61d6f94b970e63f53a67a5766614ee6e5c5bbd41c8e2e",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 10,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "handle": "0xf551fecbfb54deb682951457a77218182f5f446f0eff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 11,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x57aEd5f9e6803bC8778F8f3C926A687cbeb60F6F",
+            "handle": "0xf551fecbfb54deb682951457a77218182f5f446f0eff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 12,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "handle": "0xb5079f9371515af1314bcfb000cb19119ea78b017eff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 13,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x57aEd5f9e6803bC8778F8f3C926A687cbeb60F6F",
+            "handle": "0xb5079f9371515af1314bcfb000cb19119ea78b017eff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 14,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "handle": "0xb5079f9371515af1314bcfb000cb19119ea78b017eff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 15,
+          "address": "0xbd875fbc6048461f703691793049da082cef9e78",
+          "contractLabel": "ERC7984Token",
+          "eventName": "ConfidentialTransfer",
+          "topic0": "0x67500e8d0ed826d2194f514dd0d8124f35648ab6e3fb5e6ed867134cffe661e9",
+          "topicCount": 4,
+          "dataBytes": 0,
+          "rawBytes": 128,
+          "args": {
+            "from": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "to": "0x57aEd5f9e6803bC8778F8f3C926A687cbeb60F6F",
+            "amount": "0xb5079f9371515af1314bcfb000cb19119ea78b017eff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 16,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "account": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "handle": "0xb5079f9371515af1314bcfb000cb19119ea78b017eff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 17,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "account": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "handle": "0xb5079f9371515af1314bcfb000cb19119ea78b017eff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 18,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "account": "0x57aEd5f9e6803bC8778F8f3C926A687cbeb60F6F",
+            "handle": "0xb5079f9371515af1314bcfb000cb19119ea78b017eff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 19,
+          "address": "0x74989bf4e70f4886eeeaed0a1d52cb698248b498",
+          "contractLabel": "PocketRouter",
+          "eventName": "PrivateSent",
+          "topic0": "0x9adb746f9101e0ded9953b217ea04a278aecec8cadc39de38399617edfdb0fb1",
+          "topicCount": 4,
+          "dataBytes": 32,
+          "rawBytes": 160,
+          "args": {
+            "receiptId": "14",
+            "from": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "to": "0x57aEd5f9e6803bC8778F8f3C926A687cbeb60F6F",
+            "memoHash": "0xf5cf0cd455f1e09fcba68f6648bc62cf82ce2f484bed01c75e707818c80abbea"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        }
+      ]
+    },
+    {
+      "scenario": "3_decoy_send",
+      "step": "PocketRouter.sendWithDecoys (3 legs)",
+      "txHash": "0x54dafce805bf3f146c9635573882c455fcc28036371b0c3193c709f9e6905a7a",
+      "blockNumber": 150330057,
+      "from": "0x6f9ac937d6621226943fd3bb9a5b7e33ec81a616",
+      "to": "0x74989bf4e70f4886eeeaed0a1d52cb698248b498",
+      "gasUsed": 1904390,
+      "effectiveGasPriceWei": "100000000",
+      "effectiveGasPriceGwei": "0.1",
+      "txCostWei": "190439000000000",
+      "txCostTbnb": "0.000190439",
+      "calldataBytes": 580,
+      "calldataZeroBytes": 174,
+      "calldataNonZeroBytes": 406,
+      "intrinsicGas": 28192,
+      "executionGas": 1876198,
+      "logCount": 60,
+      "rawLogBytes": 10272,
+      "timing": {
+        "wallMs": 99793.98,
+        "encryptMs": 4098.21,
+        "submitMs": 149.52,
+        "confirmMs": 4036.89,
+        "submitToMinedMs": 4186.41,
+        "decryptMs": 91497.64,
+        "note": "live BSC Testnet RPC + Zama testnet relayer"
+      },
+      "hcu": {
+        "globalHcu": "n/a on live rpc",
+        "depthHcu": "n/a on live rpc"
+      },
+      "exposure": {
+        "plaintextAmountLeaked": false,
+        "plaintextAmountInInput": false,
+        "plaintextAmountInLogs": false,
+        "plaintextAmountInDecodedArgs": false,
+        "plaintextAmountMatches": [],
+        "secretOrKeyLeaked": false,
+        "secretOrKeyInInput": false,
+        "secretOrKeyInLogs": false,
+        "secretOrKeyMatches": [],
+        "senderAddressVisible": true,
+        "recipientAddressVisible": true,
+        "thresholdRungVisible": null,
+        "accountantAddressVisible": null,
+        "claimSignerVisible": null,
+        "encryptedInputHandlesNote": "Encrypted input handles and ZK input proofs in calldata are expected ciphertext artifacts, not plaintext leaks; calldataBytes includes them."
+      },
+      "decodedLogs": [
+        {
+          "logIndex": 0,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0xdc370db33589e73371dc3ee42c789c003d336eefcb7c3f56fe0f51ae5b1d9702",
+          "topicCount": 2,
+          "dataBytes": 512,
+          "rawBytes": 576,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 1,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x38c3a63c4230de5b741f494ffb54e3087104030279bc7bccee8ad9ad31712b21",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 2,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0xeb6d37bd271abe1395b21d6d78f3487d6584862872c29ffd3f90736ee99b7393",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 3,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x60be9d61aad849facc28c38b048cb5c4be3420b8fa2233e08cfa06be1b6d1c3e",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 4,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "handle": "0xfbb8df5592b4d5393c729f429be91b9c0334357b30ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 5,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "handle": "0xfbb8df5592b4d5393c729f429be91b9c0334357b30ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 6,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x063ccd1bba45151d91f6a418065047a3d048d058a922535747bb2b575a01d236",
+          "topicCount": 2,
+          "dataBytes": 96,
+          "rawBytes": 160,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 7,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x60be9d61aad849facc28c38b048cb5c4be3420b8fa2233e08cfa06be1b6d1c3e",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 8,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0xdb9050d65240431621d61d6f94b970e63f53a67a5766614ee6e5c5bbd41c8e2e",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 9,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "handle": "0xa0aae0db3765dd3d443d26bea556b17bb8f7f50ff7ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 10,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x57aEd5f9e6803bC8778F8f3C926A687cbeb60F6F",
+            "handle": "0xa0aae0db3765dd3d443d26bea556b17bb8f7f50ff7ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 11,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "handle": "0x67b23e8a282162d77ed9fdab267fec96480ecff3c5ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 12,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x57aEd5f9e6803bC8778F8f3C926A687cbeb60F6F",
+            "handle": "0x67b23e8a282162d77ed9fdab267fec96480ecff3c5ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 13,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "handle": "0x67b23e8a282162d77ed9fdab267fec96480ecff3c5ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 14,
+          "address": "0xbd875fbc6048461f703691793049da082cef9e78",
+          "contractLabel": "ERC7984Token",
+          "eventName": "ConfidentialTransfer",
+          "topic0": "0x67500e8d0ed826d2194f514dd0d8124f35648ab6e3fb5e6ed867134cffe661e9",
+          "topicCount": 4,
+          "dataBytes": 0,
+          "rawBytes": 128,
+          "args": {
+            "from": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "to": "0x57aEd5f9e6803bC8778F8f3C926A687cbeb60F6F",
+            "amount": "0x67b23e8a282162d77ed9fdab267fec96480ecff3c5ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 15,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "account": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "handle": "0x67b23e8a282162d77ed9fdab267fec96480ecff3c5ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 16,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "account": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "handle": "0x67b23e8a282162d77ed9fdab267fec96480ecff3c5ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 17,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "account": "0x57aEd5f9e6803bC8778F8f3C926A687cbeb60F6F",
+            "handle": "0x67b23e8a282162d77ed9fdab267fec96480ecff3c5ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 18,
+          "address": "0x74989bf4e70f4886eeeaed0a1d52cb698248b498",
+          "contractLabel": "PocketRouter",
+          "eventName": "PrivateSent",
+          "topic0": "0x9adb746f9101e0ded9953b217ea04a278aecec8cadc39de38399617edfdb0fb1",
+          "topicCount": 4,
+          "dataBytes": 32,
+          "rawBytes": 160,
+          "args": {
+            "receiptId": "15",
+            "from": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "to": "0x57aEd5f9e6803bC8778F8f3C926A687cbeb60F6F",
+            "memoHash": "0x0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 19,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0xdc370db33589e73371dc3ee42c789c003d336eefcb7c3f56fe0f51ae5b1d9702",
+          "topicCount": 2,
+          "dataBytes": 512,
+          "rawBytes": 576,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 20,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x38c3a63c4230de5b741f494ffb54e3087104030279bc7bccee8ad9ad31712b21",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 21,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0xeb6d37bd271abe1395b21d6d78f3487d6584862872c29ffd3f90736ee99b7393",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 22,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x60be9d61aad849facc28c38b048cb5c4be3420b8fa2233e08cfa06be1b6d1c3e",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 23,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "handle": "0xc95caf85e76ca35fde905439953d6c493d214d77b6ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 24,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "handle": "0xc95caf85e76ca35fde905439953d6c493d214d77b6ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 25,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x063ccd1bba45151d91f6a418065047a3d048d058a922535747bb2b575a01d236",
+          "topicCount": 2,
+          "dataBytes": 96,
+          "rawBytes": 160,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 26,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x60be9d61aad849facc28c38b048cb5c4be3420b8fa2233e08cfa06be1b6d1c3e",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 27,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x063ccd1bba45151d91f6a418065047a3d048d058a922535747bb2b575a01d236",
+          "topicCount": 2,
+          "dataBytes": 96,
+          "rawBytes": 160,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 28,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0xdb9050d65240431621d61d6f94b970e63f53a67a5766614ee6e5c5bbd41c8e2e",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 29,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "handle": "0x6baa08c045455f64fe666822027822839472305118ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 30,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x2912B397746F329319c8E95564a369a1d342D893",
+            "handle": "0x6baa08c045455f64fe666822027822839472305118ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 31,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "handle": "0x02a64a917ec0b94db2a9ecbc244baa9af9729c9143ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 32,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x2912B397746F329319c8E95564a369a1d342D893",
+            "handle": "0x02a64a917ec0b94db2a9ecbc244baa9af9729c9143ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 33,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "handle": "0x02a64a917ec0b94db2a9ecbc244baa9af9729c9143ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 34,
+          "address": "0xbd875fbc6048461f703691793049da082cef9e78",
+          "contractLabel": "ERC7984Token",
+          "eventName": "ConfidentialTransfer",
+          "topic0": "0x67500e8d0ed826d2194f514dd0d8124f35648ab6e3fb5e6ed867134cffe661e9",
+          "topicCount": 4,
+          "dataBytes": 0,
+          "rawBytes": 128,
+          "args": {
+            "from": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "to": "0x2912B397746F329319c8E95564a369a1d342D893",
+            "amount": "0x02a64a917ec0b94db2a9ecbc244baa9af9729c9143ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 35,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "account": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "handle": "0x02a64a917ec0b94db2a9ecbc244baa9af9729c9143ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 36,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "account": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "handle": "0x02a64a917ec0b94db2a9ecbc244baa9af9729c9143ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 37,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "account": "0x2912B397746F329319c8E95564a369a1d342D893",
+            "handle": "0x02a64a917ec0b94db2a9ecbc244baa9af9729c9143ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 38,
+          "address": "0x74989bf4e70f4886eeeaed0a1d52cb698248b498",
+          "contractLabel": "PocketRouter",
+          "eventName": "PrivateSent",
+          "topic0": "0x9adb746f9101e0ded9953b217ea04a278aecec8cadc39de38399617edfdb0fb1",
+          "topicCount": 4,
+          "dataBytes": 32,
+          "rawBytes": 160,
+          "args": {
+            "receiptId": "16",
+            "from": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "to": "0x2912B397746F329319c8E95564a369a1d342D893",
+            "memoHash": "0x0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 39,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0xdc370db33589e73371dc3ee42c789c003d336eefcb7c3f56fe0f51ae5b1d9702",
+          "topicCount": 2,
+          "dataBytes": 512,
+          "rawBytes": 576,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 40,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x38c3a63c4230de5b741f494ffb54e3087104030279bc7bccee8ad9ad31712b21",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 41,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0xeb6d37bd271abe1395b21d6d78f3487d6584862872c29ffd3f90736ee99b7393",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 42,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x60be9d61aad849facc28c38b048cb5c4be3420b8fa2233e08cfa06be1b6d1c3e",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 43,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "handle": "0xe810d3cac0bb61f84397c03b1bbfc19488c8547fecff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 44,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "handle": "0xe810d3cac0bb61f84397c03b1bbfc19488c8547fecff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 45,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x063ccd1bba45151d91f6a418065047a3d048d058a922535747bb2b575a01d236",
+          "topicCount": 2,
+          "dataBytes": 96,
+          "rawBytes": 160,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 46,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x60be9d61aad849facc28c38b048cb5c4be3420b8fa2233e08cfa06be1b6d1c3e",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 47,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x063ccd1bba45151d91f6a418065047a3d048d058a922535747bb2b575a01d236",
+          "topicCount": 2,
+          "dataBytes": 96,
+          "rawBytes": 160,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 48,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0xdb9050d65240431621d61d6f94b970e63f53a67a5766614ee6e5c5bbd41c8e2e",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 49,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "handle": "0xddb1b04e9ac235f520bed1ee511ef18db28d8c5c17ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 50,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0xAeb3D38821BB56AAF7143f1ac13d2bFc5210c8a9",
+            "handle": "0xddb1b04e9ac235f520bed1ee511ef18db28d8c5c17ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 51,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "handle": "0xb64b8f4ab414a9ab07b657f1de6426968d2e8c3c76ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 52,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0xAeb3D38821BB56AAF7143f1ac13d2bFc5210c8a9",
+            "handle": "0xb64b8f4ab414a9ab07b657f1de6426968d2e8c3c76ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 53,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "handle": "0xb64b8f4ab414a9ab07b657f1de6426968d2e8c3c76ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 54,
+          "address": "0xbd875fbc6048461f703691793049da082cef9e78",
+          "contractLabel": "ERC7984Token",
+          "eventName": "ConfidentialTransfer",
+          "topic0": "0x67500e8d0ed826d2194f514dd0d8124f35648ab6e3fb5e6ed867134cffe661e9",
+          "topicCount": 4,
+          "dataBytes": 0,
+          "rawBytes": 128,
+          "args": {
+            "from": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "to": "0xAeb3D38821BB56AAF7143f1ac13d2bFc5210c8a9",
+            "amount": "0xb64b8f4ab414a9ab07b657f1de6426968d2e8c3c76ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 55,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "account": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "handle": "0xb64b8f4ab414a9ab07b657f1de6426968d2e8c3c76ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 56,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "account": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "handle": "0xb64b8f4ab414a9ab07b657f1de6426968d2e8c3c76ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 57,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "account": "0xAeb3D38821BB56AAF7143f1ac13d2bFc5210c8a9",
+            "handle": "0xb64b8f4ab414a9ab07b657f1de6426968d2e8c3c76ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 58,
+          "address": "0x74989bf4e70f4886eeeaed0a1d52cb698248b498",
+          "contractLabel": "PocketRouter",
+          "eventName": "PrivateSent",
+          "topic0": "0x9adb746f9101e0ded9953b217ea04a278aecec8cadc39de38399617edfdb0fb1",
+          "topicCount": 4,
+          "dataBytes": 32,
+          "rawBytes": 160,
+          "args": {
+            "receiptId": "17",
+            "from": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "to": "0xAeb3D38821BB56AAF7143f1ac13d2bFc5210c8a9",
+            "memoHash": "0x0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 59,
+          "address": "0x74989bf4e70f4886eeeaed0a1d52cb698248b498",
+          "contractLabel": "PocketRouter",
+          "eventName": "DecoyBatchSent",
+          "topic0": "0xc313fd6107440c5c004c794d5df254c84bdff8709ea6cd2e091b629d71291143",
+          "topicCount": 2,
+          "dataBytes": 96,
+          "rawBytes": 160,
+          "args": {
+            "from": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "receiptIds": "[15,16,17]"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        }
+      ]
+    },
+    {
+      "scenario": "4_bound_claim_link",
+      "step": "PocketRouter.createClaimLink",
+      "txHash": "0x7009f54c0ea61c5dc8011c56f8763c3d6aeb5501d533c3ce29c63a7855e70704",
+      "blockNumber": 150330278,
+      "from": "0x6f9ac937d6621226943fd3bb9a5b7e33ec81a616",
+      "to": "0x74989bf4e70f4886eeeaed0a1d52cb698248b498",
+      "gasUsed": 688895,
+      "effectiveGasPriceWei": "100000000",
+      "effectiveGasPriceGwei": "0.1",
+      "txCostWei": "68889500000000",
+      "txCostTbnb": "0.0000688895",
+      "calldataBytes": 420,
+      "calldataZeroBytes": 140,
+      "calldataNonZeroBytes": 280,
+      "intrinsicGas": 26040,
+      "executionGas": 662855,
+      "logCount": 18,
+      "rawLogBytes": 3040,
+      "timing": {
+        "wallMs": 7943.94,
+        "encryptMs": 3841.26,
+        "submitMs": 63.19,
+        "confirmMs": 4032.84,
+        "submitToMinedMs": 4096.03,
+        "decryptMs": null,
+        "note": "live BSC Testnet RPC + Zama testnet relayer"
+      },
+      "hcu": {
+        "globalHcu": "n/a on live rpc",
+        "depthHcu": "n/a on live rpc"
+      },
+      "exposure": {
+        "plaintextAmountLeaked": false,
+        "plaintextAmountInInput": false,
+        "plaintextAmountInLogs": false,
+        "plaintextAmountInDecodedArgs": false,
+        "plaintextAmountMatches": [],
+        "secretOrKeyLeaked": false,
+        "secretOrKeyInInput": false,
+        "secretOrKeyInLogs": false,
+        "secretOrKeyMatches": [],
+        "senderAddressVisible": true,
+        "recipientAddressVisible": false,
+        "thresholdRungVisible": null,
+        "accountantAddressVisible": null,
+        "claimSignerVisible": null,
+        "encryptedInputHandlesNote": "Encrypted input handles and ZK input proofs in calldata are expected ciphertext artifacts, not plaintext leaks; calldataBytes includes them."
+      },
+      "decodedLogs": [
+        {
+          "logIndex": 0,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0xdc370db33589e73371dc3ee42c789c003d336eefcb7c3f56fe0f51ae5b1d9702",
+          "topicCount": 2,
+          "dataBytes": 448,
+          "rawBytes": 512,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 1,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x38c3a63c4230de5b741f494ffb54e3087104030279bc7bccee8ad9ad31712b21",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 2,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0xeb6d37bd271abe1395b21d6d78f3487d6584862872c29ffd3f90736ee99b7393",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 3,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x60be9d61aad849facc28c38b048cb5c4be3420b8fa2233e08cfa06be1b6d1c3e",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 4,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "handle": "0x79e70c13711ab8268ccf6d24d0aa98a631801e1b19ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 5,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "handle": "0x79e70c13711ab8268ccf6d24d0aa98a631801e1b19ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 6,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x063ccd1bba45151d91f6a418065047a3d048d058a922535747bb2b575a01d236",
+          "topicCount": 2,
+          "dataBytes": 96,
+          "rawBytes": 160,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 7,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x60be9d61aad849facc28c38b048cb5c4be3420b8fa2233e08cfa06be1b6d1c3e",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 8,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0xdb9050d65240431621d61d6f94b970e63f53a67a5766614ee6e5c5bbd41c8e2e",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 9,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "handle": "0x72404419eb21b5d20c1234cad05bf760cdcd224d5cff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 10,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "handle": "0x72404419eb21b5d20c1234cad05bf760cdcd224d5cff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 11,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "handle": "0x8801a4885cc2be30662192e8648eb4a67b917bd4a4ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 12,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "handle": "0x8801a4885cc2be30662192e8648eb4a67b917bd4a4ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 13,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "handle": "0x8801a4885cc2be30662192e8648eb4a67b917bd4a4ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 14,
+          "address": "0xbd875fbc6048461f703691793049da082cef9e78",
+          "contractLabel": "ERC7984Token",
+          "eventName": "ConfidentialTransfer",
+          "topic0": "0x67500e8d0ed826d2194f514dd0d8124f35648ab6e3fb5e6ed867134cffe661e9",
+          "topicCount": 4,
+          "dataBytes": 0,
+          "rawBytes": 128,
+          "args": {
+            "from": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "to": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "amount": "0x8801a4885cc2be30662192e8648eb4a67b917bd4a4ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 15,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "account": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "handle": "0x8801a4885cc2be30662192e8648eb4a67b917bd4a4ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 16,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "account": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "handle": "0x8801a4885cc2be30662192e8648eb4a67b917bd4a4ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 17,
+          "address": "0x74989bf4e70f4886eeeaed0a1d52cb698248b498",
+          "contractLabel": "PocketRouter",
+          "eventName": "ClaimLinkCreated",
+          "topic0": "0x1c6cd9de5ad5f8ca1325f49a6871db562ccfeeb050c0059d46462199342f58d9",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "linkId": "3",
+            "sender": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "expiresAt": "1798112948"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        }
+      ]
+    },
+    {
+      "scenario": "4_bound_claim_link",
+      "step": "PocketRouter.claimFor (relayed)",
+      "txHash": "0xd32a3a1d8fec21ac38a58dff57b1efb048da281a5db90e943293d798d519a4c0",
+      "blockNumber": 150330288,
+      "from": "0x6f9ac937d6621226943fd3bb9a5b7e33ec81a616",
+      "to": "0x74989bf4e70f4886eeeaed0a1d52cb698248b498",
+      "gasUsed": 652657,
+      "effectiveGasPriceWei": "100000000",
+      "effectiveGasPriceGwei": "0.1",
+      "txCostWei": "65265700000000",
+      "txCostTbnb": "0.0000652657",
+      "calldataBytes": 292,
+      "calldataZeroBytes": 166,
+      "calldataNonZeroBytes": 126,
+      "intrinsicGas": 23680,
+      "executionGas": 628977,
+      "logCount": 19,
+      "rawLogBytes": 2848,
+      "timing": {
+        "wallMs": 97543.99,
+        "encryptMs": null,
+        "submitMs": 82.8,
+        "confirmMs": 4031.55,
+        "submitToMinedMs": 4114.35,
+        "decryptMs": 93420.98,
+        "note": "live BSC Testnet RPC + Zama testnet relayer"
+      },
+      "hcu": {
+        "globalHcu": "n/a on live rpc",
+        "depthHcu": "n/a on live rpc"
+      },
+      "exposure": {
+        "plaintextAmountLeaked": false,
+        "plaintextAmountInInput": false,
+        "plaintextAmountInLogs": false,
+        "plaintextAmountInDecodedArgs": false,
+        "plaintextAmountMatches": [],
+        "secretOrKeyLeaked": true,
+        "secretOrKeyInInput": true,
+        "secretOrKeyInLogs": false,
+        "secretOrKeyMatches": [
+          "boundClaimSecret (tx.input)"
+        ],
+        "senderAddressVisible": true,
+        "recipientAddressVisible": true,
+        "thresholdRungVisible": null,
+        "accountantAddressVisible": null,
+        "claimSignerVisible": null,
+        "encryptedInputHandlesNote": "Encrypted input handles and ZK input proofs in calldata are expected ciphertext artifacts, not plaintext leaks; calldataBytes includes them."
+      },
+      "decodedLogs": [
+        {
+          "logIndex": 0,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x38c3a63c4230de5b741f494ffb54e3087104030279bc7bccee8ad9ad31712b21",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 1,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0xeb6d37bd271abe1395b21d6d78f3487d6584862872c29ffd3f90736ee99b7393",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 2,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x60be9d61aad849facc28c38b048cb5c4be3420b8fa2233e08cfa06be1b6d1c3e",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 3,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "handle": "0x8f8f0fc70af0905a4b42a6cb346c9177b0911d8893ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 4,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "handle": "0x8f8f0fc70af0905a4b42a6cb346c9177b0911d8893ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 5,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x063ccd1bba45151d91f6a418065047a3d048d058a922535747bb2b575a01d236",
+          "topicCount": 2,
+          "dataBytes": 96,
+          "rawBytes": 160,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 6,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x60be9d61aad849facc28c38b048cb5c4be3420b8fa2233e08cfa06be1b6d1c3e",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 7,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0xdb9050d65240431621d61d6f94b970e63f53a67a5766614ee6e5c5bbd41c8e2e",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 8,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "handle": "0x00b093bec08b96891664d1f150d80c8700cf9a9376ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 9,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x57aEd5f9e6803bC8778F8f3C926A687cbeb60F6F",
+            "handle": "0x00b093bec08b96891664d1f150d80c8700cf9a9376ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 10,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "handle": "0x3325a132a3cd2adae9e380678a292cb66f1a37f031ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 11,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x57aEd5f9e6803bC8778F8f3C926A687cbeb60F6F",
+            "handle": "0x3325a132a3cd2adae9e380678a292cb66f1a37f031ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 12,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "handle": "0x3325a132a3cd2adae9e380678a292cb66f1a37f031ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 13,
+          "address": "0xbd875fbc6048461f703691793049da082cef9e78",
+          "contractLabel": "ERC7984Token",
+          "eventName": "ConfidentialTransfer",
+          "topic0": "0x67500e8d0ed826d2194f514dd0d8124f35648ab6e3fb5e6ed867134cffe661e9",
+          "topicCount": 4,
+          "dataBytes": 0,
+          "rawBytes": 128,
+          "args": {
+            "from": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "to": "0x57aEd5f9e6803bC8778F8f3C926A687cbeb60F6F",
+            "amount": "0x3325a132a3cd2adae9e380678a292cb66f1a37f031ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 14,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "account": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "handle": "0x3325a132a3cd2adae9e380678a292cb66f1a37f031ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 15,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "account": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "handle": "0x3325a132a3cd2adae9e380678a292cb66f1a37f031ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 16,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "account": "0x57aEd5f9e6803bC8778F8f3C926A687cbeb60F6F",
+            "handle": "0x3325a132a3cd2adae9e380678a292cb66f1a37f031ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 17,
+          "address": "0x74989bf4e70f4886eeeaed0a1d52cb698248b498",
+          "contractLabel": "PocketRouter",
+          "eventName": "PrivateSent",
+          "topic0": "0x9adb746f9101e0ded9953b217ea04a278aecec8cadc39de38399617edfdb0fb1",
+          "topicCount": 4,
+          "dataBytes": 32,
+          "rawBytes": 160,
+          "args": {
+            "receiptId": "18",
+            "from": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "to": "0x57aEd5f9e6803bC8778F8f3C926A687cbeb60F6F",
+            "memoHash": "0x0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 18,
+          "address": "0x74989bf4e70f4886eeeaed0a1d52cb698248b498",
+          "contractLabel": "PocketRouter",
+          "eventName": "ClaimLinkClaimed",
+          "topic0": "0x15926404c2002a03841fa0d8362ed4714a92c487bb6255080e7920166843691e",
+          "topicCount": 4,
+          "dataBytes": 32,
+          "rawBytes": 160,
+          "args": {
+            "linkId": "3",
+            "recipient": "0x57aEd5f9e6803bC8778F8f3C926A687cbeb60F6F",
+            "relayer": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "receiptId": "18"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        }
+      ]
+    },
+    {
+      "scenario": "4_bound_claim_link",
+      "step": "PocketRouter.reclaimExpired",
+      "txHash": "0x6d45af5386b064a9e118f209878013929a3faade777e100c89517faacf3a11e3",
+      "blockNumber": 150330555,
+      "from": "0x6f9ac937d6621226943fd3bb9a5b7e33ec81a616",
+      "to": "0x74989bf4e70f4886eeeaed0a1d52cb698248b498",
+      "gasUsed": 403628,
+      "effectiveGasPriceWei": "100000000",
+      "effectiveGasPriceGwei": "0.1",
+      "txCostWei": "40362800000000",
+      "txCostTbnb": "0.0000403628",
+      "calldataBytes": 36,
+      "calldataZeroBytes": 31,
+      "calldataNonZeroBytes": 5,
+      "intrinsicGas": 21204,
+      "executionGas": 382424,
+      "logCount": 15,
+      "rawLogBytes": 2240,
+      "timing": {
+        "wallMs": 4131.07,
+        "encryptMs": null,
+        "submitMs": 92.16,
+        "confirmMs": 4033.58,
+        "submitToMinedMs": 4125.74,
+        "decryptMs": null,
+        "note": "live BSC Testnet RPC + Zama testnet relayer"
+      },
+      "hcu": {
+        "globalHcu": "n/a on live rpc",
+        "depthHcu": "n/a on live rpc"
+      },
+      "exposure": {
+        "plaintextAmountLeaked": false,
+        "plaintextAmountInInput": false,
+        "plaintextAmountInLogs": false,
+        "plaintextAmountInDecodedArgs": false,
+        "plaintextAmountMatches": [],
+        "secretOrKeyLeaked": false,
+        "secretOrKeyInInput": false,
+        "secretOrKeyInLogs": false,
+        "secretOrKeyMatches": [],
+        "senderAddressVisible": true,
+        "recipientAddressVisible": false,
+        "thresholdRungVisible": null,
+        "accountantAddressVisible": null,
+        "claimSignerVisible": null,
+        "encryptedInputHandlesNote": "Encrypted input handles and ZK input proofs in calldata are expected ciphertext artifacts, not plaintext leaks; calldataBytes includes them."
+      },
+      "decodedLogs": [
+        {
+          "logIndex": 0,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x38c3a63c4230de5b741f494ffb54e3087104030279bc7bccee8ad9ad31712b21",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 1,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0xeb6d37bd271abe1395b21d6d78f3487d6584862872c29ffd3f90736ee99b7393",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 2,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x60be9d61aad849facc28c38b048cb5c4be3420b8fa2233e08cfa06be1b6d1c3e",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 3,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "handle": "0xb858c5133b1487a0d22caf203594989770339c0c99ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 4,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "handle": "0xb858c5133b1487a0d22caf203594989770339c0c99ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 5,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x063ccd1bba45151d91f6a418065047a3d048d058a922535747bb2b575a01d236",
+          "topicCount": 2,
+          "dataBytes": 96,
+          "rawBytes": 160,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 6,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x60be9d61aad849facc28c38b048cb5c4be3420b8fa2233e08cfa06be1b6d1c3e",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 7,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0xdb9050d65240431621d61d6f94b970e63f53a67a5766614ee6e5c5bbd41c8e2e",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 8,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "handle": "0x2789ca8c5a7f152aa70367f4ef5d2b6eb183303bc0ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 9,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "handle": "0x2789ca8c5a7f152aa70367f4ef5d2b6eb183303bc0ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 10,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "handle": "0x9876f45b6ac9520804825fd19d5b33698862939fb0ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 11,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "handle": "0x9876f45b6ac9520804825fd19d5b33698862939fb0ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 12,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "handle": "0x9876f45b6ac9520804825fd19d5b33698862939fb0ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 13,
+          "address": "0xbd875fbc6048461f703691793049da082cef9e78",
+          "contractLabel": "ERC7984Token",
+          "eventName": "ConfidentialTransfer",
+          "topic0": "0x67500e8d0ed826d2194f514dd0d8124f35648ab6e3fb5e6ed867134cffe661e9",
+          "topicCount": 4,
+          "dataBytes": 0,
+          "rawBytes": 128,
+          "args": {
+            "from": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "to": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "amount": "0x9876f45b6ac9520804825fd19d5b33698862939fb0ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 14,
+          "address": "0x74989bf4e70f4886eeeaed0a1d52cb698248b498",
+          "contractLabel": "PocketRouter",
+          "eventName": "ClaimLinkReclaimed",
+          "topic0": "0xb0ec0b521659607aa81598072afc6b68d31f54ac39354e6a6618049357cc3c70",
+          "topicCount": 3,
+          "dataBytes": 0,
+          "rawBytes": 96,
+          "args": {
+            "linkId": "4",
+            "sender": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        }
+      ]
+    },
+    {
+      "scenario": "5_open_claim_link",
+      "step": "PocketRouter.createOpenClaimLink",
+      "txHash": "0x314c66b6bb5f99e62aecf76fde8b1634f35a2e52193f87e456204817c9856415",
+      "blockNumber": 150330574,
+      "from": "0x6f9ac937d6621226943fd3bb9a5b7e33ec81a616",
+      "to": "0x74989bf4e70f4886eeeaed0a1d52cb698248b498",
+      "gasUsed": 664861,
+      "effectiveGasPriceWei": "100000000",
+      "effectiveGasPriceGwei": "0.1",
+      "txCostWei": "66486100000000",
+      "txCostTbnb": "0.0000664861",
+      "calldataBytes": 420,
+      "calldataZeroBytes": 147,
+      "calldataNonZeroBytes": 273,
+      "intrinsicGas": 25956,
+      "executionGas": 638905,
+      "logCount": 18,
+      "rawLogBytes": 3072,
+      "timing": {
+        "wallMs": 8305.54,
+        "encryptMs": 4203.2,
+        "submitMs": 71.4,
+        "confirmMs": 4025.86,
+        "submitToMinedMs": 4097.26,
+        "decryptMs": null,
+        "note": "live BSC Testnet RPC + Zama testnet relayer"
+      },
+      "hcu": {
+        "globalHcu": "n/a on live rpc",
+        "depthHcu": "n/a on live rpc"
+      },
+      "exposure": {
+        "plaintextAmountLeaked": false,
+        "plaintextAmountInInput": false,
+        "plaintextAmountInLogs": false,
+        "plaintextAmountInDecodedArgs": false,
+        "plaintextAmountMatches": [],
+        "secretOrKeyLeaked": false,
+        "secretOrKeyInInput": false,
+        "secretOrKeyInLogs": false,
+        "secretOrKeyMatches": [],
+        "senderAddressVisible": true,
+        "recipientAddressVisible": false,
+        "thresholdRungVisible": null,
+        "accountantAddressVisible": null,
+        "claimSignerVisible": true,
+        "encryptedInputHandlesNote": "Encrypted input handles and ZK input proofs in calldata are expected ciphertext artifacts, not plaintext leaks; calldataBytes includes them."
+      },
+      "decodedLogs": [
+        {
+          "logIndex": 0,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0xdc370db33589e73371dc3ee42c789c003d336eefcb7c3f56fe0f51ae5b1d9702",
+          "topicCount": 2,
+          "dataBytes": 448,
+          "rawBytes": 512,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 1,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x38c3a63c4230de5b741f494ffb54e3087104030279bc7bccee8ad9ad31712b21",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 2,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0xeb6d37bd271abe1395b21d6d78f3487d6584862872c29ffd3f90736ee99b7393",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 3,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x60be9d61aad849facc28c38b048cb5c4be3420b8fa2233e08cfa06be1b6d1c3e",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 4,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "handle": "0x5c93617bb26105413b689e2b02b28e52f7c11edaf4ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 5,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "handle": "0x5c93617bb26105413b689e2b02b28e52f7c11edaf4ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 6,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x063ccd1bba45151d91f6a418065047a3d048d058a922535747bb2b575a01d236",
+          "topicCount": 2,
+          "dataBytes": 96,
+          "rawBytes": 160,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 7,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x60be9d61aad849facc28c38b048cb5c4be3420b8fa2233e08cfa06be1b6d1c3e",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 8,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0xdb9050d65240431621d61d6f94b970e63f53a67a5766614ee6e5c5bbd41c8e2e",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 9,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "handle": "0x79734a073f11be9bbbd07298e40761faa10e9df685ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 10,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "handle": "0x79734a073f11be9bbbd07298e40761faa10e9df685ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 11,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "handle": "0x04f3614d4112c2e8f58b9811ab8ee4fe7de43bf6d7ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 12,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "handle": "0x04f3614d4112c2e8f58b9811ab8ee4fe7de43bf6d7ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 13,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "handle": "0x04f3614d4112c2e8f58b9811ab8ee4fe7de43bf6d7ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 14,
+          "address": "0xbd875fbc6048461f703691793049da082cef9e78",
+          "contractLabel": "ERC7984Token",
+          "eventName": "ConfidentialTransfer",
+          "topic0": "0x67500e8d0ed826d2194f514dd0d8124f35648ab6e3fb5e6ed867134cffe661e9",
+          "topicCount": 4,
+          "dataBytes": 0,
+          "rawBytes": 128,
+          "args": {
+            "from": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "to": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "amount": "0x04f3614d4112c2e8f58b9811ab8ee4fe7de43bf6d7ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 15,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "account": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "handle": "0x04f3614d4112c2e8f58b9811ab8ee4fe7de43bf6d7ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 16,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "account": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "handle": "0x04f3614d4112c2e8f58b9811ab8ee4fe7de43bf6d7ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 17,
+          "address": "0x74989bf4e70f4886eeeaed0a1d52cb698248b498",
+          "contractLabel": "PocketRouter",
+          "eventName": "OpenClaimLinkCreated",
+          "topic0": "0xc8455ac208e423b265c8e5c6ba4b3f66b15fe0bde775918a675d95e51032cba6",
+          "topicCount": 4,
+          "dataBytes": 32,
+          "rawBytes": 160,
+          "args": {
+            "openLinkId": "2",
+            "sender": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "claimSigner": "0x73731D520Eef9AcfE4b1FF72B9dce9e73D1Df773",
+            "expiresAt": "1798113075"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        }
+      ]
+    },
+    {
+      "scenario": "5_open_claim_link",
+      "step": "PocketRouter.claimOpenLink (relayed zero-tBNB)",
+      "txHash": "0xce66b5b32a0de044e7ce617367fd63fe383cacfa54ca19b21fb0d22d603c3d16",
+      "blockNumber": 150330584,
+      "from": "0x6f9ac937d6621226943fd3bb9a5b7e33ec81a616",
+      "to": "0x74989bf4e70f4886eeeaed0a1d52cb698248b498",
+      "gasUsed": 645756,
+      "effectiveGasPriceWei": "100000000",
+      "effectiveGasPriceGwei": "0.1",
+      "txCostWei": "64575600000000",
+      "txCostTbnb": "0.0000645756",
+      "calldataBytes": 260,
+      "calldataZeroBytes": 164,
+      "calldataNonZeroBytes": 96,
+      "intrinsicGas": 23192,
+      "executionGas": 622564,
+      "logCount": 20,
+      "rawLogBytes": 3008,
+      "timing": {
+        "wallMs": 186923.13,
+        "encryptMs": null,
+        "submitMs": 55.84,
+        "confirmMs": 4029.54,
+        "submitToMinedMs": 4085.38,
+        "decryptMs": 182832.73,
+        "note": "live BSC Testnet RPC + Zama testnet relayer"
+      },
+      "hcu": {
+        "globalHcu": "n/a on live rpc",
+        "depthHcu": "n/a on live rpc"
+      },
+      "exposure": {
+        "plaintextAmountLeaked": false,
+        "plaintextAmountInInput": false,
+        "plaintextAmountInLogs": false,
+        "plaintextAmountInDecodedArgs": false,
+        "plaintextAmountMatches": [],
+        "secretOrKeyLeaked": false,
+        "secretOrKeyInInput": false,
+        "secretOrKeyInLogs": false,
+        "secretOrKeyMatches": [],
+        "senderAddressVisible": true,
+        "recipientAddressVisible": true,
+        "thresholdRungVisible": null,
+        "accountantAddressVisible": null,
+        "claimSignerVisible": false,
+        "encryptedInputHandlesNote": "Encrypted input handles and ZK input proofs in calldata are expected ciphertext artifacts, not plaintext leaks; calldataBytes includes them."
+      },
+      "decodedLogs": [
+        {
+          "logIndex": 0,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x38c3a63c4230de5b741f494ffb54e3087104030279bc7bccee8ad9ad31712b21",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 1,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0xeb6d37bd271abe1395b21d6d78f3487d6584862872c29ffd3f90736ee99b7393",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 2,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x60be9d61aad849facc28c38b048cb5c4be3420b8fa2233e08cfa06be1b6d1c3e",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 3,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "handle": "0x3f6d39f6d24394623db3acc1ced0bc86e871ea66afff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 4,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "handle": "0x3f6d39f6d24394623db3acc1ced0bc86e871ea66afff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 5,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x063ccd1bba45151d91f6a418065047a3d048d058a922535747bb2b575a01d236",
+          "topicCount": 2,
+          "dataBytes": 96,
+          "rawBytes": 160,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 6,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x60be9d61aad849facc28c38b048cb5c4be3420b8fa2233e08cfa06be1b6d1c3e",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 7,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x063ccd1bba45151d91f6a418065047a3d048d058a922535747bb2b575a01d236",
+          "topicCount": 2,
+          "dataBytes": 96,
+          "rawBytes": 160,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 8,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0xdb9050d65240431621d61d6f94b970e63f53a67a5766614ee6e5c5bbd41c8e2e",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 9,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "handle": "0x3bce2b4fe3b6f5135ad53de2cb55785371065a01d2ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 10,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x05283afcA5887B98aC62c383431d6b9349a5658B",
+            "handle": "0x3bce2b4fe3b6f5135ad53de2cb55785371065a01d2ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 11,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "handle": "0xa70e90e77721a9fe82cbdbd84675acf74bb513ba0bff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 12,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x05283afcA5887B98aC62c383431d6b9349a5658B",
+            "handle": "0xa70e90e77721a9fe82cbdbd84675acf74bb513ba0bff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 13,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "handle": "0xa70e90e77721a9fe82cbdbd84675acf74bb513ba0bff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 14,
+          "address": "0xbd875fbc6048461f703691793049da082cef9e78",
+          "contractLabel": "ERC7984Token",
+          "eventName": "ConfidentialTransfer",
+          "topic0": "0x67500e8d0ed826d2194f514dd0d8124f35648ab6e3fb5e6ed867134cffe661e9",
+          "topicCount": 4,
+          "dataBytes": 0,
+          "rawBytes": 128,
+          "args": {
+            "from": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "to": "0x05283afcA5887B98aC62c383431d6b9349a5658B",
+            "amount": "0xa70e90e77721a9fe82cbdbd84675acf74bb513ba0bff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 15,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "account": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "handle": "0xa70e90e77721a9fe82cbdbd84675acf74bb513ba0bff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 16,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "account": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "handle": "0xa70e90e77721a9fe82cbdbd84675acf74bb513ba0bff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 17,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "account": "0x05283afcA5887B98aC62c383431d6b9349a5658B",
+            "handle": "0xa70e90e77721a9fe82cbdbd84675acf74bb513ba0bff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 18,
+          "address": "0x74989bf4e70f4886eeeaed0a1d52cb698248b498",
+          "contractLabel": "PocketRouter",
+          "eventName": "PrivateSent",
+          "topic0": "0x9adb746f9101e0ded9953b217ea04a278aecec8cadc39de38399617edfdb0fb1",
+          "topicCount": 4,
+          "dataBytes": 32,
+          "rawBytes": 160,
+          "args": {
+            "receiptId": "19",
+            "from": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "to": "0x05283afcA5887B98aC62c383431d6b9349a5658B",
+            "memoHash": "0x0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 19,
+          "address": "0x74989bf4e70f4886eeeaed0a1d52cb698248b498",
+          "contractLabel": "PocketRouter",
+          "eventName": "OpenClaimLinkClaimed",
+          "topic0": "0x38a95876bc5e1b7be38971ce23c38fb718c8393f33fe389372f9ef5e985dcaa5",
+          "topicCount": 4,
+          "dataBytes": 32,
+          "rawBytes": 160,
+          "args": {
+            "openLinkId": "2",
+            "recipient": "0x05283afcA5887B98aC62c383431d6b9349a5658B",
+            "relayer": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "receiptId": "19"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        }
+      ]
+    },
+    {
+      "scenario": "5_open_claim_link",
+      "step": "PocketRouter.reclaimExpiredOpenLink",
+      "txHash": "0x8e1f6e228ac069436e6c0df7f180554b1bdc207045a06350b2a418282c5db3dc",
+      "blockNumber": 150331042,
+      "from": "0x6f9ac937d6621226943fd3bb9a5b7e33ec81a616",
+      "to": "0x74989bf4e70f4886eeeaed0a1d52cb698248b498",
+      "gasUsed": 401611,
+      "effectiveGasPriceWei": "100000000",
+      "effectiveGasPriceGwei": "0.1",
+      "txCostWei": "40161100000000",
+      "txCostTbnb": "0.0000401611",
+      "calldataBytes": 36,
+      "calldataZeroBytes": 31,
+      "calldataNonZeroBytes": 5,
+      "intrinsicGas": 21204,
+      "executionGas": 380407,
+      "logCount": 15,
+      "rawLogBytes": 2240,
+      "timing": {
+        "wallMs": 4112.38,
+        "encryptMs": null,
+        "submitMs": 70.34,
+        "confirmMs": 4035.6,
+        "submitToMinedMs": 4105.94,
+        "decryptMs": null,
+        "note": "live BSC Testnet RPC + Zama testnet relayer"
+      },
+      "hcu": {
+        "globalHcu": "n/a on live rpc",
+        "depthHcu": "n/a on live rpc"
+      },
+      "exposure": {
+        "plaintextAmountLeaked": false,
+        "plaintextAmountInInput": false,
+        "plaintextAmountInLogs": false,
+        "plaintextAmountInDecodedArgs": false,
+        "plaintextAmountMatches": [],
+        "secretOrKeyLeaked": false,
+        "secretOrKeyInInput": false,
+        "secretOrKeyInLogs": false,
+        "secretOrKeyMatches": [],
+        "senderAddressVisible": true,
+        "recipientAddressVisible": false,
+        "thresholdRungVisible": null,
+        "accountantAddressVisible": null,
+        "claimSignerVisible": false,
+        "encryptedInputHandlesNote": "Encrypted input handles and ZK input proofs in calldata are expected ciphertext artifacts, not plaintext leaks; calldataBytes includes them."
+      },
+      "decodedLogs": [
+        {
+          "logIndex": 0,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x38c3a63c4230de5b741f494ffb54e3087104030279bc7bccee8ad9ad31712b21",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 1,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0xeb6d37bd271abe1395b21d6d78f3487d6584862872c29ffd3f90736ee99b7393",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 2,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x60be9d61aad849facc28c38b048cb5c4be3420b8fa2233e08cfa06be1b6d1c3e",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 3,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "handle": "0xf4a9b07ea8c642d137dd56650c5f7dd084f509f8deff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 4,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "handle": "0xf4a9b07ea8c642d137dd56650c5f7dd084f509f8deff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 5,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x063ccd1bba45151d91f6a418065047a3d048d058a922535747bb2b575a01d236",
+          "topicCount": 2,
+          "dataBytes": 96,
+          "rawBytes": 160,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 6,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x60be9d61aad849facc28c38b048cb5c4be3420b8fa2233e08cfa06be1b6d1c3e",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 7,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0xdb9050d65240431621d61d6f94b970e63f53a67a5766614ee6e5c5bbd41c8e2e",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 8,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "handle": "0xbe8feffbdbf287880893044cc605d99cf6e149bed8ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 9,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "handle": "0xbe8feffbdbf287880893044cc605d99cf6e149bed8ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 10,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "handle": "0xdbe466c6f3cfc90fc079b58164e3c0a5d1e4742772ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 11,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "handle": "0xdbe466c6f3cfc90fc079b58164e3c0a5d1e4742772ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 12,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+            "handle": "0xdbe466c6f3cfc90fc079b58164e3c0a5d1e4742772ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 13,
+          "address": "0xbd875fbc6048461f703691793049da082cef9e78",
+          "contractLabel": "ERC7984Token",
+          "eventName": "ConfidentialTransfer",
+          "topic0": "0x67500e8d0ed826d2194f514dd0d8124f35648ab6e3fb5e6ed867134cffe661e9",
+          "topicCount": 4,
+          "dataBytes": 0,
+          "rawBytes": 128,
+          "args": {
+            "from": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "to": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "amount": "0xdbe466c6f3cfc90fc079b58164e3c0a5d1e4742772ff00000000000000610500"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 14,
+          "address": "0x74989bf4e70f4886eeeaed0a1d52cb698248b498",
+          "contractLabel": "PocketRouter",
+          "eventName": "OpenClaimLinkReclaimed",
+          "topic0": "0x24df2e9b01e2d243c9a91e31d117d4c539ccf9d2821bd477090017c5c432643e",
+          "topicCount": 3,
+          "dataBytes": 0,
+          "rawBytes": 96,
+          "args": {
+            "openLinkId": "3",
+            "sender": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        }
+      ]
+    },
+    {
+      "scenario": "6_balance_proof",
+      "step": "BalanceProofDesk.proveBalance (controlled true, rung 3, cold)",
+      "txHash": "0xfb13dfe987bb2d9593d4aeb8f1b9de71ada917d9855865f3d03ca6069e2aefa2",
+      "blockNumber": 150331537,
+      "from": "0xd38bb82c8a792c958f7de41e98f8e3cc569cac41",
+      "to": "0xa10fdd2efc21b4aba2e30013a76eeaa1be067639",
+      "gasUsed": 460752,
+      "effectiveGasPriceWei": "200000000",
+      "effectiveGasPriceGwei": "0.2",
+      "txCostWei": "92150400000000",
+      "txCostTbnb": "0.0000921504",
+      "calldataBytes": 68,
+      "calldataZeroBytes": 43,
+      "calldataNonZeroBytes": 25,
+      "intrinsicGas": 21572,
+      "executionGas": 439180,
+      "logCount": 8,
+      "rawLogBytes": 1280,
+      "timing": {
+        "wallMs": 95539.94,
+        "encryptMs": null,
+        "submitMs": 64.01,
+        "confirmMs": 4031.44,
+        "submitToMinedMs": 4095.45,
+        "decryptMs": 91438.71,
+        "note": "live BSC Testnet RPC + Zama testnet relayer"
+      },
+      "hcu": {
+        "globalHcu": "n/a on live rpc",
+        "depthHcu": "n/a on live rpc"
+      },
+      "exposure": {
+        "plaintextAmountLeaked": false,
+        "plaintextAmountInInput": false,
+        "plaintextAmountInLogs": false,
+        "plaintextAmountInDecodedArgs": false,
+        "plaintextAmountMatches": [],
+        "secretOrKeyLeaked": false,
+        "secretOrKeyInInput": false,
+        "secretOrKeyInLogs": false,
+        "secretOrKeyMatches": [],
+        "senderAddressVisible": true,
+        "recipientAddressVisible": true,
+        "thresholdRungVisible": true,
+        "accountantAddressVisible": null,
+        "claimSignerVisible": null,
+        "encryptedInputHandlesNote": "Encrypted input handles and ZK input proofs in calldata are expected ciphertext artifacts, not plaintext leaks; calldataBytes includes them."
+      },
+      "decodedLogs": [
+        {
+          "logIndex": 0,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x38c3a63c4230de5b741f494ffb54e3087104030279bc7bccee8ad9ad31712b21",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 1,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x0c8aca6017003326051e19913ef02631f24b801125e1fa8a1d812e868319fda6",
+          "topicCount": 2,
+          "dataBytes": 96,
+          "rawBytes": 160,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 2,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x4d32284bd3193ecaa44e1ceca32f41c5d6c32803a92e07967dd3ee4229721582",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 3,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x4d32284bd3193ecaa44e1ceca32f41c5d6c32803a92e07967dd3ee4229721582",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 4,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xA10Fdd2EFc21B4AbA2E30013A76EeAa1bE067639",
+            "account": "0xA10Fdd2EFc21B4AbA2E30013A76EeAa1bE067639",
+            "handle": "0x2f479fce331cb1b1c02c324cd6593f9cfb991d39a5ff00000000000000610000"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 5,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xA10Fdd2EFc21B4AbA2E30013A76EeAa1bE067639",
+            "account": "0xD38BB82c8A792c958f7de41e98F8e3cC569CAc41",
+            "handle": "0x2f479fce331cb1b1c02c324cd6593f9cfb991d39a5ff00000000000000610000"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 6,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xA10Fdd2EFc21B4AbA2E30013A76EeAa1bE067639",
+            "account": "0xF29180977eccF4A72fB158713b888B28dE3425f7",
+            "handle": "0x2f479fce331cb1b1c02c324cd6593f9cfb991d39a5ff00000000000000610000"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 7,
+          "address": "0xa10fdd2efc21b4aba2e30013a76eeaa1be067639",
+          "contractLabel": "BalanceProofDesk",
+          "eventName": "BalanceProven",
+          "topic0": "0x8df0193c28c5ef31d34cf3007fbaf5b3006a35121e10ce00fa5ec3b054e7353d",
+          "topicCount": 4,
+          "dataBytes": 32,
+          "rawBytes": 160,
+          "args": {
+            "proofId": "2",
+            "subject": "0xD38BB82c8A792c958f7de41e98F8e3cC569CAc41",
+            "verifier": "0xF29180977eccF4A72fB158713b888B28dE3425f7",
+            "rung": "3"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        }
+      ]
+    },
+    {
+      "scenario": "6_balance_proof",
+      "step": "BalanceProofDesk.proveBalance (controlled false, rung 3, cold)",
+      "txHash": "0x6fe3e9a7d0a66717f684eb9ecdd97e9a2bb7ba7bc29f4dd7be4d3ab0b3e23f92",
+      "blockNumber": 150331750,
+      "from": "0x2b6ea5806d97dbcef81a5a00b527ea927740aff9",
+      "to": "0xa10fdd2efc21b4aba2e30013a76eeaa1be067639",
+      "gasUsed": 460752,
+      "effectiveGasPriceWei": "200000000",
+      "effectiveGasPriceGwei": "0.2",
+      "txCostWei": "92150400000000",
+      "txCostTbnb": "0.0000921504",
+      "calldataBytes": 68,
+      "calldataZeroBytes": 43,
+      "calldataNonZeroBytes": 25,
+      "intrinsicGas": 21572,
+      "executionGas": 439180,
+      "logCount": 8,
+      "rawLogBytes": 1280,
+      "timing": {
+        "wallMs": 95504.31,
+        "encryptMs": null,
+        "submitMs": 67.05,
+        "confirmMs": 4072.96,
+        "submitToMinedMs": 4140.01,
+        "decryptMs": 91355.76,
+        "note": "live BSC Testnet RPC + Zama testnet relayer"
+      },
+      "hcu": {
+        "globalHcu": "n/a on live rpc",
+        "depthHcu": "n/a on live rpc"
+      },
+      "exposure": {
+        "plaintextAmountLeaked": false,
+        "plaintextAmountInInput": false,
+        "plaintextAmountInLogs": false,
+        "plaintextAmountInDecodedArgs": false,
+        "plaintextAmountMatches": [],
+        "secretOrKeyLeaked": false,
+        "secretOrKeyInInput": false,
+        "secretOrKeyInLogs": false,
+        "secretOrKeyMatches": [],
+        "senderAddressVisible": true,
+        "recipientAddressVisible": true,
+        "thresholdRungVisible": true,
+        "accountantAddressVisible": null,
+        "claimSignerVisible": null,
+        "encryptedInputHandlesNote": "Encrypted input handles and ZK input proofs in calldata are expected ciphertext artifacts, not plaintext leaks; calldataBytes includes them."
+      },
+      "decodedLogs": [
+        {
+          "logIndex": 0,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x38c3a63c4230de5b741f494ffb54e3087104030279bc7bccee8ad9ad31712b21",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 1,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x0c8aca6017003326051e19913ef02631f24b801125e1fa8a1d812e868319fda6",
+          "topicCount": 2,
+          "dataBytes": 96,
+          "rawBytes": 160,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 2,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x4d32284bd3193ecaa44e1ceca32f41c5d6c32803a92e07967dd3ee4229721582",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 3,
+          "address": "0x24f6bbcd97e2fe90e43cb9c32b89a9828d8ece08",
+          "contractLabel": "Coprocessor/Other",
+          "eventName": "Unknown/Unparsed",
+          "topic0": "0x4d32284bd3193ecaa44e1ceca32f41c5d6c32803a92e07967dd3ee4229721582",
+          "topicCount": 2,
+          "dataBytes": 128,
+          "rawBytes": 192,
+          "args": {},
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 4,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xA10Fdd2EFc21B4AbA2E30013A76EeAa1bE067639",
+            "account": "0xA10Fdd2EFc21B4AbA2E30013A76EeAa1bE067639",
+            "handle": "0x81e9110681c2f0a20fe9d474270f5d12ba23613cf7ff00000000000000610000"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 5,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xA10Fdd2EFc21B4AbA2E30013A76EeAa1bE067639",
+            "account": "0x2B6EA5806d97dBCEf81A5a00B527Ea927740AfF9",
+            "handle": "0x81e9110681c2f0a20fe9d474270f5d12ba23613cf7ff00000000000000610000"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 6,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "Allowed",
+          "topic0": "0xe2e1decee6e05ee246cd7c7f1337d25cdfd41dcbdcf8c57b61630be56cc7366a",
+          "topicCount": 3,
+          "dataBytes": 32,
+          "rawBytes": 128,
+          "args": {
+            "caller": "0xA10Fdd2EFc21B4AbA2E30013A76EeAa1bE067639",
+            "account": "0x24B2E4488ed87eA5ace1c7CfA6e15ee4133B58d7",
+            "handle": "0x81e9110681c2f0a20fe9d474270f5d12ba23613cf7ff00000000000000610000"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        },
+        {
+          "logIndex": 7,
+          "address": "0xa10fdd2efc21b4aba2e30013a76eeaa1be067639",
+          "contractLabel": "BalanceProofDesk",
+          "eventName": "BalanceProven",
+          "topic0": "0x8df0193c28c5ef31d34cf3007fbaf5b3006a35121e10ce00fa5ec3b054e7353d",
+          "topicCount": 4,
+          "dataBytes": 32,
+          "rawBytes": 160,
+          "args": {
+            "proofId": "3",
+            "subject": "0x2B6EA5806d97dBCEf81A5a00B527Ea927740AfF9",
+            "verifier": "0x24B2E4488ed87eA5ace1c7CfA6e15ee4133B58d7",
+            "rung": "3"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        }
+      ]
+    },
+    {
+      "scenario": "7_accountant_delegation",
+      "step": "ACL.delegateForUserDecryption (PocketRouter)",
+      "txHash": "0x78913588292eaf401f308bc1fdfb574afaece757fd088126a0670275a7b3f20c",
+      "blockNumber": 150331962,
+      "from": "0x6f9ac937d6621226943fd3bb9a5b7e33ec81a616",
+      "to": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+      "gasUsed": 55667,
+      "effectiveGasPriceWei": "200000000",
+      "effectiveGasPriceGwei": "0.2",
+      "txCostWei": "11133400000000",
+      "txCostTbnb": "0.0000111334",
+      "calldataBytes": 100,
+      "calldataZeroBytes": 52,
+      "calldataNonZeroBytes": 48,
+      "intrinsicGas": 21976,
+      "executionGas": 33691,
+      "logCount": 1,
+      "rawLogBytes": 224,
+      "timing": {
+        "wallMs": 95542.92,
+        "encryptMs": null,
+        "submitMs": 54.41,
+        "confirmMs": 4043.4,
+        "submitToMinedMs": 4097.81,
+        "decryptMs": 91439.75,
+        "note": "live BSC Testnet RPC + Zama testnet relayer"
+      },
+      "hcu": {
+        "globalHcu": 0,
+        "depthHcu": 0
+      },
+      "exposure": {
+        "plaintextAmountLeaked": false,
+        "plaintextAmountInInput": false,
+        "plaintextAmountInLogs": false,
+        "plaintextAmountInDecodedArgs": false,
+        "plaintextAmountMatches": [],
+        "secretOrKeyLeaked": false,
+        "secretOrKeyInInput": false,
+        "secretOrKeyInLogs": false,
+        "secretOrKeyMatches": [],
+        "senderAddressVisible": true,
+        "recipientAddressVisible": null,
+        "thresholdRungVisible": null,
+        "accountantAddressVisible": true,
+        "claimSignerVisible": null,
+        "encryptedInputHandlesNote": "Plaintext EVM transaction (no FHE input handles or proofs)."
+      },
+      "decodedLogs": [
+        {
+          "logIndex": 0,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "DelegatedForUserDecryption",
+          "topic0": "0x527b025d7ff06689c1ab9d32dfd7881c964cce72ce8ac5b2fe1d3be8cfda5bfc",
+          "topicCount": 3,
+          "dataBytes": 128,
+          "rawBytes": 224,
+          "args": {
+            "delegator": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "delegate": "0xb24690B7CBcb64b796D86Fa04e758d466635dbDC",
+            "contractAddress": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "delegationCounter": "1",
+            "oldExpirationDate": "0",
+            "newExpirationDate": "1798117304"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        }
+      ]
+    },
+    {
+      "scenario": "7_accountant_delegation",
+      "step": "ACL.revokeDelegationForUserDecryption (PocketRouter)",
+      "txHash": "0x065f0ddc4687a73b29369e9e2b48eadbaf5bdb4223dc4735ee71cf122255fe72",
+      "blockNumber": 150332175,
+      "from": "0x6f9ac937d6621226943fd3bb9a5b7e33ec81a616",
+      "to": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+      "gasUsed": 37923,
+      "effectiveGasPriceWei": "200000000",
+      "effectiveGasPriceGwei": "0.2",
+      "txCostWei": "7584600000000",
+      "txCostTbnb": "0.0000075846",
+      "calldataBytes": 68,
+      "calldataZeroBytes": 24,
+      "calldataNonZeroBytes": 44,
+      "intrinsicGas": 21800,
+      "executionGas": 16123,
+      "logCount": 1,
+      "rawLogBytes": 192,
+      "timing": {
+        "wallMs": 4071.61,
+        "encryptMs": null,
+        "submitMs": 27.16,
+        "confirmMs": 4038.49,
+        "submitToMinedMs": 4065.65,
+        "decryptMs": null,
+        "note": "live BSC Testnet RPC + Zama testnet relayer"
+      },
+      "hcu": {
+        "globalHcu": 0,
+        "depthHcu": 0
+      },
+      "exposure": {
+        "plaintextAmountLeaked": false,
+        "plaintextAmountInInput": false,
+        "plaintextAmountInLogs": false,
+        "plaintextAmountInDecodedArgs": false,
+        "plaintextAmountMatches": [],
+        "secretOrKeyLeaked": false,
+        "secretOrKeyInInput": false,
+        "secretOrKeyInLogs": false,
+        "secretOrKeyMatches": [],
+        "senderAddressVisible": true,
+        "recipientAddressVisible": null,
+        "thresholdRungVisible": null,
+        "accountantAddressVisible": true,
+        "claimSignerVisible": null,
+        "encryptedInputHandlesNote": "Plaintext EVM transaction (no FHE input handles or proofs)."
+      },
+      "decodedLogs": [
+        {
+          "logIndex": 0,
+          "address": "0x9adac873ae2f737af011f0778305cff0b220ac36",
+          "contractLabel": "ACL",
+          "eventName": "RevokedDelegationForUserDecryption",
+          "topic0": "0x7aca80b6b7928b9038f186e3d9922a0fc5d52c398fbf144725c142c52a5277e4",
+          "topicCount": 3,
+          "dataBytes": 96,
+          "rawBytes": 192,
+          "args": {
+            "delegator": "0x6F9AC937d6621226943FD3bB9a5B7e33EC81a616",
+            "delegate": "0xb24690B7CBcb64b796D86Fa04e758d466635dbDC",
+            "contractAddress": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+            "delegationCounter": "2",
+            "oldExpirationDate": "1798117304"
+          },
+          "matchedPlaintextAmounts": [],
+          "matchedSecrets": []
+        }
+      ]
+    }
+  ],
+  "sideChannelChecks": {
+    "proveBalance": {
+      "runs": [
+        {
+          "series": "controlled_same_rung",
+          "label": "live_controlled_true_cold_rung3",
+          "step": "BalanceProofDesk.proveBalance (controlled true, rung 3, cold)",
+          "subjectRole": "subjectTrue",
+          "verifierRole": "freshVerifierTrue",
+          "rung": 3,
+          "expectedResult": true,
+          "decryptedResult": "unavailable",
+          "gasUsed": 460752,
+          "calldataBytes": 68,
+          "logCount": 8,
+          "rawLogBytes": 1280,
+          "globalHcu": "n/a on live rpc",
+          "depthHcu": "n/a on live rpc",
+          "eventTopicsShape": "BalanceProven:topic0=0x8df0193c28c5ef31d34cf3007fbaf5b3006a35121e10ce00fa5ec3b054e7353d:topics=4:data=32",
+          "answerHandle": "0x2f479fce331cb1b1c02c324cd6593f9cfb991d39a5ff00000000000000610000"
+        },
+        {
+          "series": "controlled_same_rung",
+          "label": "live_controlled_false_cold_rung3",
+          "step": "BalanceProofDesk.proveBalance (controlled false, rung 3, cold)",
+          "subjectRole": "subjectFalse",
+          "verifierRole": "freshVerifierFalse",
+          "rung": 3,
+          "expectedResult": false,
+          "decryptedResult": "unavailable",
+          "gasUsed": 460752,
+          "calldataBytes": 68,
+          "logCount": 8,
+          "rawLogBytes": 1280,
+          "globalHcu": "n/a on live rpc",
+          "depthHcu": "n/a on live rpc",
+          "eventTopicsShape": "BalanceProven:topic0=0x8df0193c28c5ef31d34cf3007fbaf5b3006a35121e10ce00fa5ec3b054e7353d:topics=4:data=32",
+          "answerHandle": "0x81e9110681c2f0a20fe9d474270f5d12ba23613cf7ff00000000000000610000"
+        }
+      ],
+      "alternatingComparison": null,
+      "controlledSameRungComparison": {
+        "rung": 3,
+        "subjectTrueAddress": "0xD38BB82c8A792c958f7de41e98F8e3cC569CAc41",
+        "subjectFalseAddress": "0x2B6EA5806d97dBCEf81A5a00B527Ea927740AfF9",
+        "subjectTrueVerifiedBalance": "unavailable (live relayer decryption failed)",
+        "subjectFalseVerifiedBalance": "unavailable (live relayer decryption failed)",
+        "coldTrueGas": 460752,
+        "coldFalseGas": 460752,
+        "coldDeltaTrueMinusFalse": 0,
+        "coldTrueExecutionGas": 439180,
+        "coldFalseExecutionGas": 439180,
+        "coldExecutionDeltaTrueMinusFalse": 0,
+        "warmTrueGas": null,
+        "warmFalseGas": null,
+        "warmDeltaTrueMinusFalse": null,
+        "identicalLogCount": true,
+        "identicalRawLogBytes": true,
+        "identicalCalldataBytes": true,
+        "identicalEventTopicsShape": true,
+        "distinctBlindedHandles": true
+      },
+      "repeatsSkippedReason": "Live BSC Testnet cannot fast-forward the 24h per-(subject, verifier) cooldown; controlled warm repeats are measured in bench:local.",
+      "analysis": "Live BSC Testnet (chain 97) controlled same-rung (rung 3 = $1,000) true vs false cold proofs produced an EXACT 0-gas delta (460752 vs 460752 gas; execution gas 439180 vs 439180), confirming that production FHEVMExecutor does not leak the encrypted boolean answer via gasUsed. Shape checks: identical logCount (8), rawLogBytes (1280), calldataBytes (68), eventTopicsShape (true), distinctBlindedHandles (true).",
+      "observableOnBscScan": "No observable leak of the encrypted true/false result bit on BscScan: live chain 97 gasUsed, executionGas, logCount, rawLogBytes, calldataBytes, and event topics are 100% identical between true and false on the same rung and cold storage state."
+    },
+    "decoyIndistinguishability": {
+      "txHash": "0x54dafce805bf3f146c9635573882c455fcc28036371b0c3193c709f9e6905a7a",
+      "legCount": 3,
+      "privateSentLogCount": 3,
+      "confidentialTransferLogCount": 3,
+      "decoyBatchSentLogCount": 1,
+      "allPrivateSentSignaturesIdentical": true,
+      "allPrivateSentTopicCountsIdentical": true,
+      "allPrivateSentDataLengthsIdentical": true,
+      "allStoredReceiptHandlesIdenticalLength": true,
+      "allStoredReceiptHandlesDistinct": true,
+      "allTokenTransferSignaturesIdentical": true,
+      "allTokenTransferTopicCountsIdentical": true,
+      "allTokenTransferDataLengthsIdentical": true,
+      "allTokenTransferHandlesDistinct": true,
+      "legs": [
+        {
+          "legIndex": 0,
+          "receiptId": "15",
+          "privateSentTopic0": "0x9adb746f9101e0ded9953b217ea04a278aecec8cadc39de38399617edfdb0fb1",
+          "privateSentTopicCount": 4,
+          "privateSentDataBytes": 32,
+          "privateSentRawBytes": 160,
+          "storedHandleHexLength": 32,
+          "tokenTransferTopic0": "0x67500e8d0ed826d2194f514dd0d8124f35648ab6e3fb5e6ed867134cffe661e9",
+          "tokenTransferTopicCount": 4,
+          "tokenTransferDataBytes": 0,
+          "tokenTransferRawBytes": 128
+        },
+        {
+          "legIndex": 1,
+          "receiptId": "16",
+          "privateSentTopic0": "0x9adb746f9101e0ded9953b217ea04a278aecec8cadc39de38399617edfdb0fb1",
+          "privateSentTopicCount": 4,
+          "privateSentDataBytes": 32,
+          "privateSentRawBytes": 160,
+          "storedHandleHexLength": 32,
+          "tokenTransferTopic0": "0x67500e8d0ed826d2194f514dd0d8124f35648ab6e3fb5e6ed867134cffe661e9",
+          "tokenTransferTopicCount": 4,
+          "tokenTransferDataBytes": 0,
+          "tokenTransferRawBytes": 128
+        },
+        {
+          "legIndex": 2,
+          "receiptId": "17",
+          "privateSentTopic0": "0x9adb746f9101e0ded9953b217ea04a278aecec8cadc39de38399617edfdb0fb1",
+          "privateSentTopicCount": 4,
+          "privateSentDataBytes": 32,
+          "privateSentRawBytes": 160,
+          "storedHandleHexLength": 32,
+          "tokenTransferTopic0": "0x67500e8d0ed826d2194f514dd0d8124f35648ab6e3fb5e6ed867134cffe661e9",
+          "tokenTransferTopicCount": 4,
+          "tokenTransferDataBytes": 0,
+          "tokenTransferRawBytes": 128
+        }
+      ],
+      "honestNote": "All 3 legs emit identical-shape PrivateSent and ERC-7984 ConfidentialTransfer logs with 32-byte encrypted handles; however, DecoyBatchSent publicly signals a 3-leg batch, all 3 recipient addresses are public, and each decoy recipient can decrypt their own 0-value receipt."
+    }
+  },
+  "openClaimZeroTbnbCheck": {
+    "recipientAddress": "0x05283afcA5887B98aC62c383431d6b9349a5658B",
+    "nativeBalanceBeforeWei": "0",
+    "nativeBalanceAfterWei": "0",
+    "decryptedReceiptAmount": "unavailable (live relayer decryption failed)",
+    "decryptedTokenBalanceAmount": "unavailable (live relayer decryption failed)",
+    "passed": false
+  },
+  "accountantScopingCheck": {
+    "decryptedReceiptBeforeRevoke": false,
+    "blockedOnTokenBalanceHandle": true,
+    "blockedAfterRevoke": true
+  },
+  "summary": {
+    "totalBenchmarkTransactions": 13,
+    "totalGasUsed": 7265152,
+    "totalCostWei": "833239900000000",
+    "totalCostTbnb": "0.0008332399",
+    "baselineErc20GasUsed": 52153,
+    "sendPrivateGasUsed": 836107,
+    "sendPrivateGasRatioVsErc20": 16.03,
+    "sendWithDecoysGasUsed": 1904390,
+    "sendWithDecoysGasRatioVsErc20": 36.52,
+    "confidentialTxsWithPlaintextAmountLeak": 0,
+    "baselineTxsWithPlaintextAmountLeak": 1,
+    "txsWithSecretInLogs": 0,
+    "txsWithSecretInInput": 1,
+    "maxObservedGlobalHcu": 0,
+    "maxObservedDepthHcu": 0
+  },
+  "deterministicSummary": {
+    "deployments": [],
+    "transactions": [
+      {
+        "scenario": "1_public_erc20_baseline",
+        "step": "USDCMock.transfer (baseline)",
+        "gasUsed": 52153,
+        "executionGas": 30545,
+        "calldataBytes": 68,
+        "logCount": 1,
+        "rawLogBytes": 128,
+        "globalHcu": 0,
+        "depthHcu": 0,
+        "plaintextAmountLeaked": true,
+        "secretOrKeyLeaked": false,
+        "secretOrKeyInInput": false,
+        "secretOrKeyInLogs": false,
+        "senderAddressVisible": true,
+        "recipientAddressVisible": true,
+        "thresholdRungVisible": null,
+        "accountantAddressVisible": null,
+        "claimSignerVisible": null
+      },
+      {
+        "scenario": "2_private_send",
+        "step": "PocketRouter.sendPrivate",
+        "gasUsed": 836107,
+        "executionGas": 809815,
+        "calldataBytes": 420,
+        "logCount": 20,
+        "rawLogBytes": 3360,
+        "globalHcu": "n/a on live rpc",
+        "depthHcu": "n/a on live rpc",
+        "plaintextAmountLeaked": false,
+        "secretOrKeyLeaked": false,
+        "secretOrKeyInInput": false,
+        "secretOrKeyInLogs": false,
+        "senderAddressVisible": true,
+        "recipientAddressVisible": true,
+        "thresholdRungVisible": null,
+        "accountantAddressVisible": null,
+        "claimSignerVisible": null
+      },
+      {
+        "scenario": "3_decoy_send",
+        "step": "PocketRouter.sendWithDecoys (3 legs)",
+        "gasUsed": 1904390,
+        "executionGas": 1876198,
+        "calldataBytes": 580,
+        "logCount": 60,
+        "rawLogBytes": 10272,
+        "globalHcu": "n/a on live rpc",
+        "depthHcu": "n/a on live rpc",
+        "plaintextAmountLeaked": false,
+        "secretOrKeyLeaked": false,
+        "secretOrKeyInInput": false,
+        "secretOrKeyInLogs": false,
+        "senderAddressVisible": true,
+        "recipientAddressVisible": true,
+        "thresholdRungVisible": null,
+        "accountantAddressVisible": null,
+        "claimSignerVisible": null
+      },
+      {
+        "scenario": "4_bound_claim_link",
+        "step": "PocketRouter.createClaimLink",
+        "gasUsed": 688895,
+        "executionGas": 662855,
+        "calldataBytes": 420,
+        "logCount": 18,
+        "rawLogBytes": 3040,
+        "globalHcu": "n/a on live rpc",
+        "depthHcu": "n/a on live rpc",
+        "plaintextAmountLeaked": false,
+        "secretOrKeyLeaked": false,
+        "secretOrKeyInInput": false,
+        "secretOrKeyInLogs": false,
+        "senderAddressVisible": true,
+        "recipientAddressVisible": false,
+        "thresholdRungVisible": null,
+        "accountantAddressVisible": null,
+        "claimSignerVisible": null
+      },
+      {
+        "scenario": "4_bound_claim_link",
+        "step": "PocketRouter.claimFor (relayed)",
+        "gasUsed": 652657,
+        "executionGas": 628977,
+        "calldataBytes": 292,
+        "logCount": 19,
+        "rawLogBytes": 2848,
+        "globalHcu": "n/a on live rpc",
+        "depthHcu": "n/a on live rpc",
+        "plaintextAmountLeaked": false,
+        "secretOrKeyLeaked": true,
+        "secretOrKeyInInput": true,
+        "secretOrKeyInLogs": false,
+        "senderAddressVisible": true,
+        "recipientAddressVisible": true,
+        "thresholdRungVisible": null,
+        "accountantAddressVisible": null,
+        "claimSignerVisible": null
+      },
+      {
+        "scenario": "4_bound_claim_link",
+        "step": "PocketRouter.reclaimExpired",
+        "gasUsed": 403628,
+        "executionGas": 382424,
+        "calldataBytes": 36,
+        "logCount": 15,
+        "rawLogBytes": 2240,
+        "globalHcu": "n/a on live rpc",
+        "depthHcu": "n/a on live rpc",
+        "plaintextAmountLeaked": false,
+        "secretOrKeyLeaked": false,
+        "secretOrKeyInInput": false,
+        "secretOrKeyInLogs": false,
+        "senderAddressVisible": true,
+        "recipientAddressVisible": false,
+        "thresholdRungVisible": null,
+        "accountantAddressVisible": null,
+        "claimSignerVisible": null
+      },
+      {
+        "scenario": "5_open_claim_link",
+        "step": "PocketRouter.createOpenClaimLink",
+        "gasUsed": 664861,
+        "executionGas": 638905,
+        "calldataBytes": 420,
+        "logCount": 18,
+        "rawLogBytes": 3072,
+        "globalHcu": "n/a on live rpc",
+        "depthHcu": "n/a on live rpc",
+        "plaintextAmountLeaked": false,
+        "secretOrKeyLeaked": false,
+        "secretOrKeyInInput": false,
+        "secretOrKeyInLogs": false,
+        "senderAddressVisible": true,
+        "recipientAddressVisible": false,
+        "thresholdRungVisible": null,
+        "accountantAddressVisible": null,
+        "claimSignerVisible": true
+      },
+      {
+        "scenario": "5_open_claim_link",
+        "step": "PocketRouter.claimOpenLink (relayed zero-tBNB)",
+        "gasUsed": 645756,
+        "executionGas": 622564,
+        "calldataBytes": 260,
+        "logCount": 20,
+        "rawLogBytes": 3008,
+        "globalHcu": "n/a on live rpc",
+        "depthHcu": "n/a on live rpc",
+        "plaintextAmountLeaked": false,
+        "secretOrKeyLeaked": false,
+        "secretOrKeyInInput": false,
+        "secretOrKeyInLogs": false,
+        "senderAddressVisible": true,
+        "recipientAddressVisible": true,
+        "thresholdRungVisible": null,
+        "accountantAddressVisible": null,
+        "claimSignerVisible": false
+      },
+      {
+        "scenario": "5_open_claim_link",
+        "step": "PocketRouter.reclaimExpiredOpenLink",
+        "gasUsed": 401611,
+        "executionGas": 380407,
+        "calldataBytes": 36,
+        "logCount": 15,
+        "rawLogBytes": 2240,
+        "globalHcu": "n/a on live rpc",
+        "depthHcu": "n/a on live rpc",
+        "plaintextAmountLeaked": false,
+        "secretOrKeyLeaked": false,
+        "secretOrKeyInInput": false,
+        "secretOrKeyInLogs": false,
+        "senderAddressVisible": true,
+        "recipientAddressVisible": false,
+        "thresholdRungVisible": null,
+        "accountantAddressVisible": null,
+        "claimSignerVisible": false
+      },
+      {
+        "scenario": "6_balance_proof",
+        "step": "BalanceProofDesk.proveBalance (controlled true, rung 3, cold)",
+        "gasUsed": 460752,
+        "executionGas": 439180,
+        "calldataBytes": 68,
+        "logCount": 8,
+        "rawLogBytes": 1280,
+        "globalHcu": "n/a on live rpc",
+        "depthHcu": "n/a on live rpc",
+        "plaintextAmountLeaked": false,
+        "secretOrKeyLeaked": false,
+        "secretOrKeyInInput": false,
+        "secretOrKeyInLogs": false,
+        "senderAddressVisible": true,
+        "recipientAddressVisible": true,
+        "thresholdRungVisible": true,
+        "accountantAddressVisible": null,
+        "claimSignerVisible": null
+      },
+      {
+        "scenario": "6_balance_proof",
+        "step": "BalanceProofDesk.proveBalance (controlled false, rung 3, cold)",
+        "gasUsed": 460752,
+        "executionGas": 439180,
+        "calldataBytes": 68,
+        "logCount": 8,
+        "rawLogBytes": 1280,
+        "globalHcu": "n/a on live rpc",
+        "depthHcu": "n/a on live rpc",
+        "plaintextAmountLeaked": false,
+        "secretOrKeyLeaked": false,
+        "secretOrKeyInInput": false,
+        "secretOrKeyInLogs": false,
+        "senderAddressVisible": true,
+        "recipientAddressVisible": true,
+        "thresholdRungVisible": true,
+        "accountantAddressVisible": null,
+        "claimSignerVisible": null
+      },
+      {
+        "scenario": "7_accountant_delegation",
+        "step": "ACL.delegateForUserDecryption (PocketRouter)",
+        "gasUsed": 55667,
+        "executionGas": 33691,
+        "calldataBytes": 100,
+        "logCount": 1,
+        "rawLogBytes": 224,
+        "globalHcu": 0,
+        "depthHcu": 0,
+        "plaintextAmountLeaked": false,
+        "secretOrKeyLeaked": false,
+        "secretOrKeyInInput": false,
+        "secretOrKeyInLogs": false,
+        "senderAddressVisible": true,
+        "recipientAddressVisible": null,
+        "thresholdRungVisible": null,
+        "accountantAddressVisible": true,
+        "claimSignerVisible": null
+      },
+      {
+        "scenario": "7_accountant_delegation",
+        "step": "ACL.revokeDelegationForUserDecryption (PocketRouter)",
+        "gasUsed": 37923,
+        "executionGas": 16123,
+        "calldataBytes": 68,
+        "logCount": 1,
+        "rawLogBytes": 192,
+        "globalHcu": 0,
+        "depthHcu": 0,
+        "plaintextAmountLeaked": false,
+        "secretOrKeyLeaked": false,
+        "secretOrKeyInInput": false,
+        "secretOrKeyInLogs": false,
+        "senderAddressVisible": true,
+        "recipientAddressVisible": null,
+        "thresholdRungVisible": null,
+        "accountantAddressVisible": true,
+        "claimSignerVisible": null
+      }
+    ],
+    "controlledSameRungTrueMinusFalseColdDelta": 0,
+    "controlledSameRungTrueMinusFalseWarmDelta": null,
+    "decoyAllShapesIdentical": true
+  },
+  "whatThisDoesNotMeasure": [
+    "24h warm-slot proveBalance repeats on live chain 97 (cannot fast-forward cooldown; measured in bench:local).",
+    "Per-block FHE HCU contention under heavy concurrent mainnet traffic.",
+    "Long-horizon BSC Mainnet gas price / priority fee volatility beyond this run window.",
+    "Public mempool propagation races or validator MEV ordering.",
+    "Network-layer metadata leaks (RPC provider IP logging, TLS fingerprinting, browser telemetry).",
+    "Off-chain wallet / UI / URL-sharing leaks if a user pastes a claim link into an insecure chat or server log.",
+    "Wrap/unwrap (shield/unshield) timing correlation when a user converts between public USDC and private cUSDC."
+  ],
+  "liveDecryption": {
+    "available": false,
+    "errors": [
+      "User decryption: Relayer API error [readiness_check_timed_out]: Ciphertext not ready for decryption on the gateway chain | status: 503 | url: https://relayer.testnet.zama.org/v2/user-decrypt",
+      "User decryption: Relayer API error [readiness_check_timed_out]: Ciphertext not ready for decryption on the gateway chain | status: 503 | url: https://relayer.testnet.zama.org/v2/user-decrypt",
+      "User decryption: Relayer API error [readiness_check_timed_out]: Ciphertext not ready for decryption on the gateway chain | status: 503 | url: https://relayer.testnet.zama.org/v2/user-decrypt",
+      "User decryption: Relayer API error [readiness_check_timed_out]: Ciphertext not ready for decryption on the gateway chain | status: 503 | url: https://relayer.testnet.zama.org/v2/user-decrypt",
+      "User decryption: Relayer API error [readiness_check_timed_out]: Ciphertext not ready for decryption on the gateway chain | status: 503 | url: https://relayer.testnet.zama.org/v2/user-decrypt"
+    ]
+  }
+}

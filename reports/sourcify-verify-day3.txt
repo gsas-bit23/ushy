@@ -1,0 +1,12 @@
+
+The contract at 0x74989BF4e70f4886EeeaeD0a1d52cB698248b498 has already been verified on Sourcify.
+
+If you need to verify a partially verified contract, please use the --force flag.
+
+Explorer: https://sourcify.dev/server/repo-ui/97/0x74989BF4e70f4886EeeaeD0a1d52cB698248b498
+
+The contract at 0xA10Fdd2EFc21B4AbA2E30013A76EeAa1bE067639 has already been verified on Sourcify.
+
+If you need to verify a partially verified contract, please use the --force flag.
+
+Explorer: https://sourcify.dev/server/repo-ui/97/0xA10Fdd2EFc21B4AbA2E30013A76EeAa1bE067639

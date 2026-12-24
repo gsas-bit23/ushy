@@ -1,0 +1,45 @@
+{
+  "chainId": 97,
+  "network": "bscTestnet",
+  "deployer": "0x6f9ac937d6621226943fd3bb9a5b7e33ec81a616",
+  "timestamp": "2026-12-24T09:55:16.362Z",
+  "gitCommit": "72ef35a3b805989ec77ddc192f15bc4d085a0cce",
+  "compiler": {
+    "solidity": "0.8.27",
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "evmVersion": "cancun"
+  },
+  "contracts": {
+    "cUSDCMock": {
+      "address": "0xbD875FBC6048461f703691793049Da082CeF9e78"
+    },
+    "PocketRouter": {
+      "address": "0x74989BF4e70f4886EeeaeD0a1d52cB698248b498",
+      "txHash": "0xd3a4626cd11ceb4bf697df94f70156cae227d97e19d455193df89b392347706e",
+      "blockNumber": 150323097,
+      "gasUsed": 2926686,
+      "effectiveGasPriceWei": "100000000",
+      "effectiveGasPriceGwei": "0.1",
+      "costWei": "292668600000000",
+      "costTbnb": "0.0002926686"
+    },
+    "BalanceProofDesk": {
+      "address": "0xA10Fdd2EFc21B4AbA2E30013A76EeAa1bE067639",
+      "txHash": "0xebc4a9e1abf0a7546f73e8ceac30c55ab991c9540b179bdda2809f6e4ec25dc8",
+      "blockNumber": 150323112,
+      "gasUsed": 1436321,
+      "effectiveGasPriceWei": "100000000",
+      "effectiveGasPriceGwei": "0.1",
+      "costWei": "143632100000000",
+      "costTbnb": "0.0001436321"
+    }
+  },
+  "totals": {
+    "gasUsed": 4363007,
+    "costWei": "436300700000000",
+    "costTbnb": "0.0004363007"
+  }
+}

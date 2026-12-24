@@ -1,0 +1,78 @@
+
+> bnb-private-account@0.1.0 bench:testnet
+> hardhat run scripts/benchmark.ts --network bscTestnet
+
+
+[pre-flight] BSC Testnet (chain 97) budget estimate:
+  deployer:               0x6f9ac937d6621226943fd3bb9a5b7e33ec81a616
+  live gasPrice:          0.1 gwei (100000000 wei)
+  deployer gas budget:    24,750,000 gas (~0.002475 tBNB)
+  subject funding (x2):   0.00051 tBNB each (0.00102 tBNB total)
+  total required tBNB:    0.003495 tBNB
+  deployer actual tBNB:   0.09788657729 tBNB
+[decrypt] relayer says ciphertext not ready (attempt 1/2); waiting 20s before retry
+[decrypt] live relayer user-decryption unavailable; continuing with decryption recorded as FAILED/UNAVAILABLE
+[decrypt] live relayer user-decryption unavailable; continuing with decryption recorded as FAILED/UNAVAILABLE
+[decrypt] live relayer user-decryption unavailable; continuing with decryption recorded as FAILED/UNAVAILABLE
+[decrypt] live relayer user-decryption unavailable; continuing with decryption recorded as FAILED/UNAVAILABLE
+[decrypt] live relayer user-decryption unavailable; continuing with decryption recorded as FAILED/UNAVAILABLE
+[proveBalance setup] Funded subjectTrue (0xD38BB82c8A792c958f7de41e98F8e3cC569CAc41) with 0.00051 tBNB (tx=0xeffc2279f15fe05cc2bb042d4327e28f0e262244551f54126d18e01e7ac4b47a)
+[proveBalance setup] Funded subjectFalse (0x2B6EA5806d97dBCEf81A5a00B527Ea927740AfF9) with 0.00051 tBNB (tx=0x9b3e05fc4a82eeaadb67a1c0e6c5c1ddda754d5c123316920cdcb38d3f0f3f27)
+[decrypt] live relayer user-decryption unavailable; continuing with decryption recorded as FAILED/UNAVAILABLE
+[decrypt] live relayer user-decryption unavailable; continuing with decryption recorded as FAILED/UNAVAILABLE
+[decrypt] live relayer user-decryption unavailable; continuing with decryption recorded as FAILED/UNAVAILABLE
+[decrypt] live relayer user-decryption unavailable; continuing with decryption recorded as FAILED/UNAVAILABLE
+[decrypt] live relayer user-decryption unavailable; continuing with decryption recorded as FAILED/UNAVAILABLE
+
+=== LIVE BSC TESTNET (chain 97) ===
+Written JSON: benchmarks/latest-bsc-testnet.json
+Written MD:   benchmarks/latest-bsc-testnet.md
+Copied JSON:  web/public/benchmarks/latest-bsc-testnet.json
+
+Step                                                           Gas    Cost(tBNB)  Calldata  Logs  RawLogB  AmtLeak  SecIn/Log
+----------------------------------------------------------------------------------------------------------------------
+USDCMock.transfer (baseline)                                 52153  0.0000104306        68     1      128  TRUE     N/N
+PocketRouter.sendPrivate                                    836107  0.0000836107       420    20     3360  FALSE    N/N
+PocketRouter.sendWithDecoys (3 legs)                       1904390   0.000190439       580    60    10272  FALSE    N/N
+PocketRouter.createClaimLink                                688895  0.0000688895       420    18     3040  FALSE    N/N
+PocketRouter.claimFor (relayed)                             652657  0.0000652657       292    19     2848  FALSE    Y/N
+PocketRouter.reclaimExpired                                 403628  0.0000403628        36    15     2240  FALSE    N/N
+PocketRouter.createOpenClaimLink                            664861  0.0000664861       420    18     3072  FALSE    N/N
+PocketRouter.claimOpenLink (relayed zero-tBNB)              645756  0.0000645756       260    20     3008  FALSE    N/N
+PocketRouter.reclaimExpiredOpenLink                         401611  0.0000401611        36    15     2240  FALSE    N/N
+BalanceProofDesk.proveBalance (controlled true, rung 3,     460752  0.0000921504        68     8     1280  FALSE    N/N
+BalanceProofDesk.proveBalance (controlled false, rung 3     460752  0.0000921504        68     8     1280  FALSE    N/N
+ACL.delegateForUserDecryption (PocketRouter)                 55667  0.0000111334       100     1      224  FALSE    N/N
+ACL.revokeDelegationForUserDecryption (PocketRouter)         37923  0.0000075846        68     1      192  FALSE    N/N
+
+Total audited gas: 7,265,152 | Total cost: 0.0008332399 tBNB
+proveBalance controlled same-rung (rung 3) delta: cold=0 gas (exec=0 gas), warm=n/a (24h cooldown)
+openClaim zero-tBNB verified: false (before=0 wei, after=0 wei)
+decoy indistinguishability all shapes identical: true
+accountant scoping: decryptedReceipt=false, blockedTokenBal=true, blockedAfterRevoke=true
+
+[sweep] Sweeping leftover tBNB from ephemeral benchmark wallets back to deployer...
+  [sweep] Warning: failed to sweep subjectTrue (0xD38BB82c8A792c958f7de41e98F8e3cC569CAc41): Chain does not support EIP-1559 fees.
+
+Request Arguments:
+  chain:                 BNB Smart Chain Testnet (id: 97)
+  from:                  0xD38BB82c8A792c958f7de41e98F8e3cC569CAc41
+  to:                    0x6f9ac937d6621226943fd3bb9a5b7e33ec81a616
+  value:                 0.000404072 tBNB
+  gas:                   21000
+  maxFeePerGas:          0.2 gwei
+  maxPriorityFeePerGas:  0.2 gwei
+
+Version: viem@2.58.15
+  [sweep] Warning: failed to sweep subjectFalse (0x2B6EA5806d97dBCEf81A5a00B527Ea927740AfF9): Chain does not support EIP-1559 fees.
+
+Request Arguments:
+  chain:                 BNB Smart Chain Testnet (id: 97)
+  from:                  0x2B6EA5806d97dBCEf81A5a00B527Ea927740AfF9
+  to:                    0x6f9ac937d6621226943fd3bb9a5b7e33ec81a616
+  value:                 0.000404072 tBNB
+  gas:                   21000
+  maxFeePerGas:          0.2 gwei
+  maxPriorityFeePerGas:  0.2 gwei
+
+Version: viem@2.58.15

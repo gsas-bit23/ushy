@@ -1,0 +1,17 @@
+
+> bnb-private-account@0.1.0 deploy:bscTestnet
+> hardhat run scripts/deploy.ts --network bscTestnet
+
+
+Deploying bnb-private-account contracts on chainId=97 (bscTestnet) from 0x6f9ac937d6621226943fd3bb9a5b7e33ec81a616
+Using BSC Testnet cUSDCMock: 0xbD875FBC6048461f703691793049Da082CeF9e78
+PocketRouter deployed:      0x74989BF4e70f4886EeeaeD0a1d52cB698248b498 (tx=0xd3a4626cd11ceb4bf697df94f70156cae227d97e19d455193df89b392347706e, block=150323097, gas=2926686, cost=0.0002926686 tBNB)
+BalanceProofDesk deployed:  0xA10Fdd2EFc21B4AbA2E30013A76EeAa1bE067639 (tx=0xebc4a9e1abf0a7546f73e8ceac30c55ab991c9540b179bdda2809f6e4ec25dc8, block=150323112, gas=1436321, cost=0.0001436321 tBNB)
+
+Written deployment manifest: deployments/bscTestnet.json
+Copied deployment manifest:  web/public/deployments/bscTestnet.json
+Total deploy gas:            4,363,007 (0.0004363007 tBNB)
+
+Next: set these in web/.env.local:
+  NEXT_PUBLIC_POCKET_ROUTER_ADDRESS=0x74989BF4e70f4886EeeaeD0a1d52cB698248b498
+  NEXT_PUBLIC_BALANCE_PROOF_DESK_ADDRESS=0xA10Fdd2EFc21B4AbA2E30013A76EeAa1bE067639

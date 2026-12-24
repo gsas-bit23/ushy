@@ -111,3 +111,28 @@ Built strictly locally (`chainId 31337`); no testnet deploys, no remote pushes, 
 - `npm run bench:local` (two consecutive runs): 100% identical deployments (`PocketRouter`: `2,926,708` gas, `BalanceProofDesk`: `1,436,343` gas), `calldataBytes`, `logCount`, `rawLogBytes`, `globalHcu`, `depthHcu`, exposure booleans, decoy checks, and non-`proveBalance` `executionGas` (`0` diffs; `±12–36` total gas on proof-carrying calls from random zero-bytes in fresh ZK `inputProof`s; `±39,800` gas on local-mock `proveBalance` false runs traced to `CleartextDB.set` `SSTORE 0->1` vs `0->0`).
 - `npm test`: **28 passing (0 failing, 0 skipped)**.
 - `npx tsc --noEmit` (root & `web/`): 0 errors; `web` `npm run build`: 9/9 static routes generated.
+
+## 5. Day 3 Live — BSC Testnet Deploy, Sourcify Verification & Live Benchmark (Dec 24 2026)
+
+- **Deploy (14:55 PKT):** `PocketRouter` `0x74989BF4e70f4886EeeaeD0a1d52cB698248b498` (tx `0xd3a4626cd11ceb4bf697df94f70156cae227d97e19d455193df89b392347706e`, 2,926,686 gas) and `BalanceProofDesk` `0xA10Fdd2EFc21B4AbA2E30013A76EeAa1bE067639` (tx `0xebc4a9e1abf0a7546f73e8ceac30c55ab991c9540b179bdda2809f6e4ec25dc8`, 1,436,321 gas) from `0x6f9ac937d6621226943fd3bb9a5b7e33ec81a616`. Log: `reports/deploy-bsc-testnet-day3.txt`.
+- **Sourcify:** both `exact_match` (creation + runtime), per Sourcify v2 API `/server/v2/contract/97/<address>`. Log: `reports/sourcify-verify-day3.txt`.
+
+### Why earlier live benchmark attempts were retried
+1. Attempts 1 and 2 aborted when the first live user-decryption hit Zama relayer HTTP 503 `readiness_check_timed_out` ("Ciphertext not ready for decryption on the gateway chain"). Fix: retry once after 20 s, then, with `BENCH_ALLOW_DECRYPT_UNAVAILABLE=1`, continue and record decryption as unavailable.
+2. Attempts 3 (`createClaimLink`) and 4 (`cUSDCMock.wrap`) failed with "transaction gas price below minimum: gas tip cap 50000000, minimum needed 100000000". Fix: enforce a minimum 0.2 gwei fee on live transactions, including the ephemeral subject wallets.
+3. Attempt 5 was stopped manually while waiting on the relayer retry.
+4. Setup also needed a read-only Ethereum Sepolia RPC so `@fhevm/sdk` can verify the FHE public key/CRS for BSC Testnet, which has no KMSGeneration contract.
+The noisy failed-attempt console dumps were left out of the repo; their causes are summarized here.
+
+### Final live run (finished 16:03 PKT)
+- 13 audited transactions, 7,265,152 gas, 0.0008332399 tBNB. 0 plaintext amount leaks on confidential txs; 1 secret in input (`claimFor`, by design); 0 secrets in logs.
+- Live same-rung (rung 3) cold `proveBalance`: true 460,752 gas vs false 460,752 gas, delta 0 (execution 439,180 vs 439,180); logCount 8/8, rawLogBytes 1,280/1,280, calldata 68/68, identical event topic shape, distinct answer handles.
+- Decoy legs: all shapes identical, handles distinct.
+- Zama relayer user-decryption unavailable for every check (503). Standalone retry at ~16:06 PKT on PocketRouter receipt #1 (~68 min old) also returned 503 after 91 s, so it is not only fresh-ciphertext lag.
+- Accountant ACL state checked directly: receipt handle delegated to accountant after grant (true), cUSDC balance handle never delegated (false), receipt delegation false after revoke.
+- Sweep of subject wallets failed ("Chain does not support EIP-1559 fees"); 0.000406172 tBNB left on each subject wallet (keys only in memory, unrecoverable).
+- The benchmark process stayed alive after writing its reports and finishing the sweep (open SDK handles); it was stopped after confirming all output files were written.
+- Deployer balance afterwards: 0.09590714959 tBNB.
+
+### Verification
+- `npm test`: 28 passing. Root and `web/` `npx tsc --noEmit`: clean. `web/` `npm run build`: 9/9 routes.

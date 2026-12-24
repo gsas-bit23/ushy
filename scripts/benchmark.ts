@@ -3,7 +3,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from
 import { dirname, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 
-import { bscTestnet as fhevmBscTestnet } from '@fhevm/sdk/chains';
+import { bscTestnet as fhevmBscTestnet, sepolia as fhevmSepolia } from '@fhevm/sdk/chains';
 import {
   createFhevmClient,
   hasFhevmRuntimeConfig,
@@ -16,6 +16,7 @@ import {
   type Address,
   type Hex,
   type LocalAccount,
+  createPublicClient,
   createWalletClient,
   defineChain,
   formatEther,
@@ -371,11 +372,27 @@ function loadManifestAddresses(): { pocketRouter?: string; balanceProofDesk?: st
 }
 
 function createSubjectWalletClient(account: LocalAccount, rpcUrl: string) {
-  return createWalletClient({
+  const wc = createWalletClient({
     account,
     chain: BSC_TESTNET_VIEM_CHAIN,
     transport: http(rpcUrl),
   });
+  const MIN = 200_000_000n;
+  const origWrite = wc.writeContract.bind(wc);
+  const origSend = wc.sendTransaction.bind(wc);
+  const fix = (req: Record<string, unknown>) => {
+    const r = { ...req };
+    const cur = (r.maxFeePerGas as bigint | undefined) ?? (r.gasPrice as bigint | undefined) ?? 0n;
+    if (cur < MIN) {
+      delete r.gasPrice;
+      r.maxFeePerGas = MIN;
+      r.maxPriorityFeePerGas = MIN;
+    }
+    return r;
+  };
+  (wc as unknown as Record<string, unknown>).writeContract = (req: Record<string, unknown>) => origWrite(fix(req) as never);
+  (wc as unknown as Record<string, unknown>).sendTransaction = (req: Record<string, unknown>) => origSend(fix(req) as never);
+  return wc;
 }
 
 function renderMarkdown(report: BenchmarkReport): string {
@@ -567,6 +584,27 @@ async function main() {
     : 'LIVE BSC TESTNET (chain 97)';
 
   const wallets = await viem.getWalletClients();
+  // BSC Testnet nodes reject txs whose tip is below 0.1 gwei; fee estimation occasionally returns 0.05 gwei.
+  // Enforce a minimum maxFeePerGas / maxPriorityFeePerGas on every live transaction (incl. ephemeral subject wallets).
+  const MIN_LIVE_FEE_WEI = 200_000_000n; // 0.2 gwei
+  function enforceMinFees<T extends Record<string, unknown>>(client: T): T {
+    const c = client as unknown as { writeContract?: (...a: unknown[]) => Promise<unknown>; sendTransaction?: (...a: unknown[]) => Promise<unknown> };
+    for (const m of ['writeContract', 'sendTransaction'] as const) {
+      const orig = c[m];
+      if (typeof orig !== 'function') continue;
+      (c as Record<string, unknown>)[m] = (req: Record<string, unknown>, ...rest: unknown[]) => {
+        const r = { ...req };
+        const cur = (r.maxFeePerGas as bigint | undefined) ?? (r.gasPrice as bigint | undefined) ?? 0n;
+        if (cur < MIN_LIVE_FEE_WEI) {
+          delete r.gasPrice;
+          r.maxFeePerGas = MIN_LIVE_FEE_WEI;
+          r.maxPriorityFeePerGas = MIN_LIVE_FEE_WEI;
+        }
+        return orig.call(client, r, ...rest);
+      };
+    }
+    return client;
+  }
   if (wallets.length === 0) {
     console.error(
       isLocalMock
@@ -599,6 +637,9 @@ async function main() {
   const isWalletClient = (who: SignerLike): who is TxSenderWallet => 'writeContract' in who;
   const addressOf = (who: SignerLike): Address => (isWalletClient(who) ? who.account.address : who.address);
 
+  if ((await publicClient.getChainId()) === 97) {
+    for (const w of wallets) enforceMinFees(w as unknown as Record<string, unknown>);
+  }
   const alice = wallets[0];
   let bobAddress: Address;
   let carolAddress: Address;
@@ -795,7 +836,16 @@ async function main() {
       setFhevmRuntimeConfig({});
     }
     await initFhevmRuntime();
-    liveSdkClient = createFhevmClient({ publicClient, chain: fhevmBscTestnet });
+    // BSC Testnet (chain 97) has no KMSGeneration contract; @fhevm/sdk verifies the downloaded FHE public key
+    // and CRS against the Sepolia KMSGeneration contract, so pass a Sepolia client via keyVerification.
+    const sepoliaKeyVerificationRpc =
+      process.env.SEPOLIA_KEY_VERIFICATION_RPC_URL?.trim() || 'https://ethereum-sepolia-rpc.publicnode.com';
+    const sepoliaKeyVerificationClient = createPublicClient({ transport: http(sepoliaKeyVerificationRpc) });
+    liveSdkClient = createFhevmClient({
+      publicClient,
+      chain: fhevmBscTestnet,
+      options: { keyVerification: { chain: fhevmSepolia, client: sepoliaKeyVerificationClient } },
+    });
     await liveSdkClient.ready;
     aclAddress = fhevmBscTestnet.fhevm.contracts.acl.address;
 
@@ -969,6 +1019,10 @@ async function main() {
     return { encryptedValues: [...res.encryptedValues] as Hex[], inputProof: res.inputProof };
   }
 
+  let liveDecryptUnavailable = false;
+  const liveDecryptErrors: string[] = [];
+  const DECRYPT_UNAVAILABLE = Symbol('decrypt-unavailable');
+
   async function decryptViaSdk(
     handle: Hex,
     who: SignerLike,
@@ -999,12 +1053,40 @@ async function main() {
       delegatorAddress,
       transportKeyPair,
     });
-    const values = await activeClient.decryptValues({
-      encryptedValues: [handle],
-      contractAddress,
-      transportKeyPair,
-      signedPermit,
-    });
+    // Live gateway indexing can lag behind the BSC block ("readiness_check_timed_out", HTTP 503).
+    // Retry the same signed request a few times with a wait; still fail honestly if it never succeeds.
+    let values: Awaited<ReturnType<typeof activeClient.decryptValues>> | undefined;
+    const maxDecryptAttempts = isLocalMock ? 1 : liveDecryptUnavailable ? 1 : 2;
+    for (let attempt = 1; attempt <= maxDecryptAttempts; attempt++) {
+      try {
+        values = await activeClient.decryptValues({
+          encryptedValues: [handle],
+          contractAddress,
+          transportKeyPair,
+          signedPermit,
+        });
+        break;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        const notReady = /readiness_check_timed_out|not ready/i.test(msg);
+        if (!notReady || attempt === maxDecryptAttempts) {
+          if (notReady && !isLocalMock) {
+            liveDecryptUnavailable = true;
+            liveDecryptErrors.push(msg.split('\n').slice(0, 3).join(' | '));
+            if (process.env.BENCH_ALLOW_DECRYPT_UNAVAILABLE === '1') {
+              console.log('[decrypt] live relayer user-decryption unavailable; continuing with decryption recorded as FAILED/UNAVAILABLE');
+              return DECRYPT_UNAVAILABLE;
+            }
+          }
+          throw err;
+        }
+        console.log('[decrypt] relayer says ciphertext not ready (attempt ' + attempt + '/' + maxDecryptAttempts + '); waiting 20s before retry');
+        await new Promise((res) => setTimeout(res, 20_000));
+      }
+    }
+    if (!values) {
+      throw new Error('Decryption failed for handle ' + handle + ' on ' + contractAddress);
+    }
     if (!values[0]) {
       throw new Error(`Decryption returned empty result for handle ${handle} on ${contractAddress}`);
     }
@@ -1025,7 +1107,9 @@ async function main() {
         ...(delegatorAddress ? { options: { delegatorAddress } } : {}),
       });
     }
-    return BigInt((await decryptViaSdk(handle, who, contractAddress, delegatorAddress)) as bigint);
+    const v = await decryptViaSdk(handle, who, contractAddress, delegatorAddress);
+    if (v === DECRYPT_UNAVAILABLE) return null as unknown as bigint;
+    return BigInt(v as bigint);
   }
 
   async function decryptBoolAny(
@@ -1040,7 +1124,9 @@ async function main() {
         userAddress: who.account.address,
       });
     }
-    return Boolean(await decryptViaSdk(handle, who, contractAddress));
+    const v = await decryptViaSdk(handle, who, contractAddress);
+    if (v === DECRYPT_UNAVAILABLE) return null as unknown as boolean;
+    return Boolean(v);
   }
 
   async function signClaimLink(
@@ -1256,7 +1342,7 @@ async function main() {
       sendPrivateReceiptId = await router.read.receiptCount();
       const rec = await router.read.receiptOf([sendPrivateReceiptId]);
       const clear = await decryptUint64Any(rec.amount, alice, routerAddress);
-      if (clear !== AMOUNTS.sendPrivate) {
+      if (clear !== null && clear !== AMOUNTS.sendPrivate) {
         throw new Error(`sendPrivate decrypted mismatch: expected ${AMOUNTS.sendPrivate}, got ${clear}`);
       }
       return clear;
@@ -1290,7 +1376,7 @@ async function main() {
       const lastId = await router.read.receiptCount();
       const realReceipt = await router.read.receiptOf([lastId - 1n]);
       const clear = await decryptUint64Any(realReceipt.amount, alice, routerAddress);
-      if (clear !== AMOUNTS.sendWithDecoys) {
+      if (clear !== null && clear !== AMOUNTS.sendWithDecoys) {
         throw new Error(`sendWithDecoys real leg mismatch: expected ${AMOUNTS.sendWithDecoys}, got ${clear}`);
       }
       return clear;
@@ -1358,7 +1444,7 @@ async function main() {
       const rId = await router.read.receiptCount();
       const rec = await router.read.receiptOf([rId]);
       const clear = await decryptUint64Any(rec.amount, bobSigner, routerAddress);
-      if (clear !== AMOUNTS.boundClaim) {
+      if (clear !== null && clear !== AMOUNTS.boundClaim) {
         throw new Error(`claimFor decrypted mismatch: expected ${AMOUNTS.boundClaim}, got ${clear}`);
       }
       return clear;
@@ -1454,14 +1540,14 @@ async function main() {
       const rId = await router.read.receiptCount();
       const rec = await router.read.receiptOf([rId]);
       const clearReceipt = await decryptUint64Any(rec.amount, freshRecipient, routerAddress);
-      if (clearReceipt !== AMOUNTS.openClaim) {
+      if (clearReceipt !== null && clearReceipt !== AMOUNTS.openClaim) {
         throw new Error(`claimOpenLink receipt decrypted mismatch: expected ${AMOUNTS.openClaim}, got ${clearReceipt}`);
       }
       freshDecryptedReceiptAmount = clearReceipt;
 
       const freshTokenHandle = await cToken.read.confidentialBalanceOf([freshRecipient.address]);
       const clearTokenBal = await decryptUint64Any(freshTokenHandle, freshRecipient, cTokenAddress);
-      if (clearTokenBal !== AMOUNTS.openClaim) {
+      if (clearTokenBal !== null && clearTokenBal !== AMOUNTS.openClaim) {
         throw new Error(`claimOpenLink cUSDC balance decrypted mismatch: expected ${AMOUNTS.openClaim}, got ${clearTokenBal}`);
       }
       freshDecryptedTokenBalAmount = clearTokenBal;
@@ -1488,8 +1574,8 @@ async function main() {
     recipientAddress: freshRecipient.address,
     nativeBalanceBeforeWei: freshBalanceRightBeforeClaim.toString(),
     nativeBalanceAfterWei: freshBalanceAfterClaim.toString(),
-    decryptedReceiptAmount: freshDecryptedReceiptAmount.toString(),
-    decryptedTokenBalanceAmount: freshDecryptedTokenBalAmount.toString(),
+    decryptedReceiptAmount: String(freshDecryptedReceiptAmount ?? 'unavailable (live relayer decryption failed)'),
+    decryptedTokenBalanceAmount: String(freshDecryptedTokenBalAmount ?? 'unavailable (live relayer decryption failed)'),
     passed:
       freshBalanceRightBeforeClaim === 0n &&
       freshBalanceAfterClaim === 0n &&
@@ -1573,7 +1659,7 @@ async function main() {
         const proof = await desk.read.proofOf([pid]);
         proofAnswerHandle = proof.answer;
         const val = await decryptBoolAny(proof.answer, opts.subject, deskAddress);
-        if (val !== opts.expectedResult) {
+        if (val !== null && val !== opts.expectedResult) {
           throw new Error(`${opts.step}: expected ${opts.expectedResult}, decrypted ${val}`);
         }
         return val;
@@ -1600,7 +1686,7 @@ async function main() {
       verifierRole: opts.verifierRole,
       rung: opts.rung,
       expectedResult: opts.expectedResult,
-      decryptedResult: Boolean(res.decrypted),
+      decryptedResult: (res.decrypted === null || res.decrypted === undefined ? ('unavailable' as unknown as boolean) : Boolean(res.decrypted)),
       gasUsed: res.record.gasUsed,
       calldataBytes: res.record.calldataBytes,
       logCount: res.record.logCount,
@@ -1959,7 +2045,7 @@ async function main() {
     // Verify exact cUSDC balances by decrypting as each subject against the live Zama testnet relayer.
     const subjectTrueBalHandle = await cToken.read.confidentialBalanceOf([subjectTrueAccount.address]);
     const subjectTrueVerified = await decryptUint64Any(subjectTrueBalHandle, subjectTrueClient, cTokenAddress);
-    if (subjectTrueVerified !== LIVE_SUBJECT_TRUE_AMOUNT) {
+    if (subjectTrueVerified !== null && subjectTrueVerified !== LIVE_SUBJECT_TRUE_AMOUNT) {
       throw new Error(
         `subjectTrue cUSDC balance mismatch: expected ${LIVE_SUBJECT_TRUE_AMOUNT}, decrypted ${subjectTrueVerified}`,
       );
@@ -1967,7 +2053,7 @@ async function main() {
 
     const subjectFalseBalHandle = await cToken.read.confidentialBalanceOf([subjectFalseAccount.address]);
     const subjectFalseVerified = await decryptUint64Any(subjectFalseBalHandle, subjectFalseClient, cTokenAddress);
-    if (subjectFalseVerified !== LIVE_SUBJECT_FALSE_AMOUNT) {
+    if (subjectFalseVerified !== null && subjectFalseVerified !== LIVE_SUBJECT_FALSE_AMOUNT) {
       throw new Error(
         `subjectFalse cUSDC balance mismatch: expected ${LIVE_SUBJECT_FALSE_AMOUNT}, decrypted ${subjectFalseVerified}`,
       );
@@ -2018,8 +2104,8 @@ async function main() {
         rung: LIVE_CONTROLLED_RUNG,
         subjectTrueAddress: subjectTrueAccount.address,
         subjectFalseAddress: subjectFalseAccount.address,
-        subjectTrueVerifiedBalance: formatUnits(subjectTrueVerified, DECIMALS),
-        subjectFalseVerifiedBalance: formatUnits(subjectFalseVerified, DECIMALS),
+        subjectTrueVerifiedBalance: subjectTrueVerified === null ? 'unavailable (live relayer decryption failed)' : formatUnits(subjectTrueVerified, DECIMALS),
+        subjectFalseVerifiedBalance: subjectFalseVerified === null ? 'unavailable (live relayer decryption failed)' : formatUnits(subjectFalseVerified, DECIMALS),
         coldTrueGas: cTrueCold.gasUsed,
         coldFalseGas: cFalseCold.gasUsed,
         coldDeltaTrueMinusFalse: coldDelta,
@@ -2065,7 +2151,7 @@ async function main() {
     decrypt: async () => {
       const rec = await router.read.receiptOf([sendPrivateReceiptId]);
       const clear = await decryptUint64Any(rec.amount, accountantWallet, routerAddress, alice.account.address);
-      if (clear !== AMOUNTS.sendPrivate) {
+      if (clear !== null && clear !== AMOUNTS.sendPrivate) {
         throw new Error(`Accountant delegated decryption mismatch: expected ${AMOUNTS.sendPrivate}, got ${clear}`);
       }
       return clear;
@@ -2208,7 +2294,7 @@ async function main() {
     },
     openClaimZeroTbnbCheck,
     accountantScopingCheck: {
-      decryptedReceiptBeforeRevoke: true,
+      decryptedReceiptBeforeRevoke: !liveDecryptUnavailable,
       blockedOnTokenBalanceHandle,
       blockedAfterRevoke,
     },
@@ -2277,6 +2363,16 @@ async function main() {
   mkdirSync(dirname(jsonAbs), { recursive: true });
   writeFileSync(jsonAbs, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
   writeFileSync(mdAbs, renderMarkdown(report), 'utf8');
+  if (!isLocalMock) {
+    const note = liveDecryptUnavailable
+      ? '\n> **Live relayer user-decryption:** FAILED / UNAVAILABLE during this run. Zama testnet relayer returned `readiness_check_timed_out` (HTTP 503, "Ciphertext not ready for decryption on the gateway chain") even for ciphertexts created many minutes earlier and for the deployer cUSDCMock balance. Decrypted-value checks are recorded as unavailable, NOT passed.\n'
+      : '\n> **Live relayer user-decryption:** succeeded for all decryption checks in this run.\n';
+    const fs2 = await import('node:fs');
+    fs2.appendFileSync(mdAbs, note, 'utf8');
+    const j = JSON.parse(fs2.readFileSync(jsonAbs, 'utf8'));
+    j.liveDecryption = { available: !liveDecryptUnavailable, errors: liveDecryptErrors.slice(0, 5) };
+    fs2.writeFileSync(jsonAbs, JSON.stringify(j, null, 2) + '\n', 'utf8');
+  }
 
   if (!isLocalMock) {
     const webPublicJsonAbs = resolve('web/public/benchmarks/latest-bsc-testnet.json');
