@@ -243,8 +243,6 @@ export default function ProvePage() {
     }
 
     try {
-      // Strictly scoped to PocketRouter ONLY — never cUSDCMock!
-      // Zama ACL requires expirationDate >= 1 hour in the future; add a 60s buffer for 1h preset.
       const expirationDate = new Date(Date.now() + (durationSec + 60) * 1000);
       setBusy('Granting expiring receipt-only access to your accountant…');
       const res = await sdk.delegations.delegateDecryption({
@@ -323,20 +321,20 @@ export default function ProvePage() {
   const accountantDisabled = !routerAddress || !sdk || !onBscTestnet || Boolean(busy);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       <section>
         <div className="flex flex-wrap items-center gap-2.5">
-          <p className="text-xs font-medium uppercase tracking-wider text-sage">Prove &amp; Share</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sage">Prove &amp; Share</p>
           {deskAddress && routerAddress && (
-            <span className="inline-flex items-center rounded-full border border-sage/20 bg-sage-soft/75 px-2.5 py-0.5 text-[11px] font-medium text-sage-dark">
-              <LivePulseDot label="BSC Testnet" />
+            <span className="inline-flex items-center rounded-full border border-border-soft bg-surface px-2.5 py-0.5 text-[11px] font-medium text-ink-muted">
+              <LivePulseDot tone="bright" label="BSC Testnet" />
             </span>
           )}
         </div>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+        <h1 className="mt-1.5 text-3xl font-semibold tracking-[-0.035em] text-ink sm:text-4xl">
           Share only what someone needs to know
         </h1>
-        <p className="mt-1.5 max-w-xl text-sm text-ink-muted">
+        <p className="mt-1.5 max-w-2xl text-sm text-ink-muted">
           Prove you can cover rent or a deposit with a single yes/no check, or grant your accountant temporary
           receipt-only access.
         </p>
@@ -350,7 +348,7 @@ export default function ProvePage() {
       )}
 
       {/* Sub-tabs */}
-      <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-surface-muted p-1.5">
+      <div className="grid grid-cols-3 gap-1.5 rounded-full bg-surface-muted p-1.5">
         {PROVE_TABS.map(({ id, label, icon: Icon }) => {
           const active = tab === id;
           return (
@@ -361,7 +359,7 @@ export default function ProvePage() {
                 setTab(id);
                 setError(null);
               }}
-              className={`relative flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-medium transition-colors sm:text-sm ${
+              className={`relative flex items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-semibold transition-colors sm:text-sm ${
                 active ? 'text-ink' : 'text-ink-muted hover:text-ink'
               }`}
             >
@@ -369,7 +367,7 @@ export default function ProvePage() {
                 <motion.span
                   layoutId="prove-tab-pill"
                   transition={TACTILE_SPRING}
-                  className="absolute inset-0 rounded-xl bg-surface shadow-xs"
+                  className="absolute inset-0 rounded-full bg-surface shadow-xs"
                   aria-hidden="true"
                 />
               )}
@@ -388,11 +386,13 @@ export default function ProvePage() {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="space-y-5 rounded-3xl border border-border-soft bg-surface p-6 shadow-xs"
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className="space-y-5 rounded-[28px] border border-border-soft bg-surface p-6 shadow-2xs sm:p-8"
           >
             <div>
-              <h2 className="text-base font-semibold text-ink">Prove &ldquo;I can cover {activeRung.label}&rdquo;</h2>
+              <h2 className="text-lg font-semibold tracking-[-0.02em] text-ink">
+                Prove &ldquo;I can cover {activeRung.label}&rdquo;
+              </h2>
               <p className="mt-0.5 text-xs text-ink-muted">
                 Pick one of seven fixed thresholds. Your verifier gets a private yes or no — never your real balance.
               </p>
@@ -406,7 +406,7 @@ export default function ProvePage() {
             <div className="space-y-3">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-medium text-ink-muted">Choose threshold</span>
-                <span className="font-mono text-[11px] font-medium text-sage-dark">
+                <span className="font-mono text-xs font-semibold text-sage-dark tabular-nums">
                   Tier {selectedRung + 1} of {PROOF_RUNGS.length} · {activeRung.label}
                 </span>
               </div>
@@ -415,7 +415,7 @@ export default function ProvePage() {
               <div className="space-y-1.5" aria-hidden="true">
                 <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
                   <motion.div
-                    className="h-full w-full origin-left rounded-full bg-sage"
+                    className="h-full w-full origin-left rounded-full bg-[#10B981]"
                     initial={false}
                     animate={{ scaleX: rungProgress }}
                     transition={{ type: 'spring', stiffness: 320, damping: 30 }}
@@ -429,11 +429,11 @@ export default function ProvePage() {
                       <motion.span
                         key={rung.index}
                         animate={{
-                          scale: current ? 1.3 : 1,
+                          scale: current ? 1.35 : 1,
                           opacity: reached ? 1 : 0.35,
                         }}
                         transition={TACTILE_SPRING}
-                        className={`h-1.5 w-1.5 rounded-full ${reached ? 'bg-sage' : 'bg-ink-muted/40'}`}
+                        className={`h-1.5 w-1.5 rounded-full ${reached ? 'bg-[#10B981]' : 'bg-ink-muted/40'}`}
                       />
                     );
                   })}
@@ -451,17 +451,17 @@ export default function ProvePage() {
                       whileTap={{ scale: 0.96 }}
                       transition={TACTILE_SPRING}
                       onClick={() => setSelectedRung(rung.index)}
-                      className={`relative rounded-2xl border px-3 py-2.5 text-sm font-medium transition-colors ${
+                      className={`relative rounded-2xl border px-3 py-2.5 text-sm font-semibold tabular-nums transition-colors ${
                         active
-                          ? 'border-sage text-sage-dark'
-                          : 'border-border-soft bg-canvas text-ink hover:border-sage/40'
+                          ? 'border-obsidian text-white'
+                          : 'border-border-soft bg-canvas text-ink hover:border-ink/30'
                       }`}
                     >
                       {active && (
                         <motion.span
                           layoutId="prove-rung-active-bg"
                           transition={TACTILE_SPRING}
-                          className="absolute inset-0 rounded-2xl bg-sage-soft"
+                          className="absolute inset-0 rounded-2xl bg-obsidian"
                           aria-hidden="true"
                         />
                       )}
@@ -479,7 +479,7 @@ export default function ProvePage() {
                 value={verifierAddr}
                 onChange={(e) => setVerifierAddr(e.target.value)}
                 placeholder="0x…"
-                className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
+                className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3.5 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-ink/40 focus:outline-none"
               />
             </label>
 
@@ -490,7 +490,7 @@ export default function ProvePage() {
               transition={TACTILE_SPRING}
               onClick={handleCreateProof}
               disabled={createDisabled}
-              className="w-full rounded-2xl bg-sage py-3 text-sm font-medium text-white transition-colors hover:bg-sage-dark disabled:cursor-not-allowed disabled:opacity-50"
+              className="w-full rounded-full bg-obsidian py-3.5 text-sm font-semibold text-white transition-colors hover:bg-ink/85 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {busy ? busy : `Create "${activeRung.label}" Balance Proof`}
             </motion.button>
@@ -513,11 +513,11 @@ export default function ProvePage() {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="space-y-5 rounded-3xl border border-border-soft bg-surface p-6 shadow-xs"
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className="space-y-5 rounded-[28px] border border-border-soft bg-surface p-6 shadow-2xs sm:p-8"
           >
             <div>
-              <h2 className="text-base font-semibold text-ink">Check a Balance Proof</h2>
+              <h2 className="text-lg font-semibold tracking-[-0.02em] text-ink">Check a Balance Proof</h2>
               <p className="mt-0.5 text-xs text-ink-muted">
                 Enter a Proof ID shared with you to read the threshold and decrypt the private yes/no answer.
               </p>
@@ -530,7 +530,7 @@ export default function ProvePage() {
                 value={lookupProofId}
                 onChange={(e) => setLookupProofId(e.target.value)}
                 placeholder="Proof ID (e.g. 1)"
-                className="flex-1 rounded-2xl border border-border-soft bg-canvas px-4 py-3 text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
+                className="flex-1 rounded-2xl border border-border-soft bg-canvas px-4 py-3.5 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-ink/40 focus:outline-none"
               />
               <motion.button
                 type="button"
@@ -539,7 +539,7 @@ export default function ProvePage() {
                 transition={TACTILE_SPRING}
                 onClick={handleLoadProof}
                 disabled={!deskAddress || Boolean(busy)}
-                className="rounded-2xl bg-sage px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-sage-dark disabled:opacity-50"
+                className="rounded-full bg-obsidian px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-ink/85 disabled:opacity-50"
               >
                 Look Up Proof
               </motion.button>
@@ -588,9 +588,9 @@ export default function ProvePage() {
                         transition={TACTILE_SPRING}
                         onClick={handleDecryptProof}
                         disabled={!sdk || !onBscTestnet || Boolean(busy)}
-                        className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-sage py-2.5 text-sm font-medium text-white transition-colors hover:bg-sage-dark disabled:opacity-50"
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-obsidian py-3 text-sm font-semibold text-white transition-colors hover:bg-ink/85 disabled:opacity-50"
                       >
-                        <Lock className="h-4 w-4" />
+                        <Lock className="h-4 w-4 text-[#10B981]" />
                         <span>{busy ? busy : 'Decrypt Yes / No Result'}</span>
                       </motion.button>
                     ) : decryptedAnswer ? (
@@ -599,7 +599,7 @@ export default function ProvePage() {
                         initial={{ opacity: 0, y: 6, scale: 0.98 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         transition={TACTILE_SPRING}
-                        className="flex items-center gap-2.5 rounded-2xl bg-sage-soft px-4 py-3 text-sm font-medium text-sage-dark"
+                        className="flex items-center gap-2.5 rounded-2xl bg-sage-soft px-4 py-3 text-sm font-semibold text-sage-dark"
                       >
                         <CheckCircle2 className="h-5 w-5" />
                         <span>
@@ -613,7 +613,7 @@ export default function ProvePage() {
                         initial={{ opacity: 0, y: 6, scale: 0.98 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         transition={TACTILE_SPRING}
-                        className="flex items-center gap-2.5 rounded-2xl bg-amber-soft px-4 py-3 text-sm font-medium text-amber-ink"
+                        className="flex items-center gap-2.5 rounded-2xl bg-amber-soft px-4 py-3 text-sm font-semibold text-amber-ink"
                       >
                         <XCircle className="h-5 w-5" />
                         <span>
@@ -636,11 +636,11 @@ export default function ProvePage() {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="space-y-5 rounded-3xl border border-border-soft bg-surface p-6 shadow-xs"
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className="space-y-5 rounded-[28px] border border-border-soft bg-surface p-6 shadow-2xs sm:p-8"
           >
             <div>
-              <h2 className="text-base font-semibold text-ink">Expiring Accountant View</h2>
+              <h2 className="text-lg font-semibold tracking-[-0.02em] text-ink">Expiring Accountant View</h2>
               <p className="mt-0.5 text-xs text-ink-muted">
                 Let an accountant decrypt your Ushy payment receipts for a set window — with automatic expiry and instant
                 revoke.
@@ -653,7 +653,7 @@ export default function ProvePage() {
               your funds.
             </StatusBanner>
 
-            <div className="space-y-3">
+            <div className="space-y-4">
               <label className="block">
                 <span className="text-xs font-medium text-ink-muted">Accountant wallet address</span>
                 <input
@@ -661,7 +661,7 @@ export default function ProvePage() {
                   value={accountantAddr}
                   onChange={(e) => setAccountantAddr(e.target.value)}
                   placeholder="0x…"
-                  className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
+                  className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3.5 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-ink/40 focus:outline-none"
                 />
               </label>
 
@@ -678,17 +678,17 @@ export default function ProvePage() {
                         whileTap={{ scale: 0.96 }}
                         transition={TACTILE_SPRING}
                         onClick={() => setDurationSec(opt.seconds)}
-                        className={`relative inline-flex items-center justify-center gap-1.5 rounded-2xl border py-2.5 text-xs font-medium transition-colors ${
+                        className={`relative inline-flex items-center justify-center gap-1.5 rounded-2xl border py-2.5 text-xs font-semibold transition-colors ${
                           active
-                            ? 'border-sage text-sage-dark'
-                            : 'border-border-soft bg-canvas text-ink hover:border-sage/40'
+                            ? 'border-obsidian text-white'
+                            : 'border-border-soft bg-canvas text-ink hover:border-ink/30'
                         }`}
                       >
                         {active && (
                           <motion.span
                             layoutId="prove-duration-active-bg"
                             transition={TACTILE_SPRING}
-                            className="absolute inset-0 rounded-2xl bg-sage-soft"
+                            className="absolute inset-0 rounded-2xl bg-obsidian"
                             aria-hidden="true"
                           />
                         )}
@@ -709,7 +709,7 @@ export default function ProvePage() {
                 transition={TACTILE_SPRING}
                 onClick={handleGrantAccountant}
                 disabled={accountantDisabled}
-                className="rounded-2xl bg-sage py-3 text-sm font-medium text-white transition-colors hover:bg-sage-dark disabled:opacity-50"
+                className="rounded-full bg-obsidian py-3.5 text-sm font-semibold text-white transition-colors hover:bg-ink/85 disabled:opacity-50"
               >
                 Grant Receipt Access
               </motion.button>
@@ -720,7 +720,7 @@ export default function ProvePage() {
                 transition={TACTILE_SPRING}
                 onClick={handleRevokeAccountant}
                 disabled={accountantDisabled}
-                className="rounded-2xl border border-border-soft bg-canvas py-3 text-sm font-medium text-ink transition-colors hover:bg-surface-muted disabled:opacity-50"
+                className="rounded-full border border-border-soft bg-canvas py-3.5 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted disabled:opacity-50"
               >
                 Revoke Access
               </motion.button>
@@ -731,7 +731,7 @@ export default function ProvePage() {
                 transition={TACTILE_SPRING}
                 onClick={handleCheckDelegation}
                 disabled={!routerAddress || !sdk || !isAddress(accountantAddr) || Boolean(busy)}
-                className="rounded-2xl border border-border-soft bg-surface py-3 text-sm font-medium text-ink-muted transition-colors hover:text-ink disabled:opacity-50"
+                className="rounded-full border border-border-soft bg-surface py-3.5 text-sm font-semibold text-ink-muted transition-colors hover:text-ink disabled:opacity-50"
               >
                 Check Status
               </motion.button>

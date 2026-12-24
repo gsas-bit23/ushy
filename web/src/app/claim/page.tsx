@@ -54,7 +54,6 @@ export default function ClaimPage() {
   const [error, setError] = useState<string | null>(null);
   const [txHash, setTxHash] = useState<string | null>(null);
 
-  // Parse window.location.hash strictly in the browser — never transmitted to any server.
   useEffect(() => {
     const syncFromHash = () => {
       setParsed(parseClaimHash(window.location.hash));
@@ -73,7 +72,6 @@ export default function ClaimPage() {
     }
   }, [parsed]);
 
-  // Load on-chain status for open links when PocketRouter is deployed
   useEffect(() => {
     let cancelled = false;
     async function load() {
@@ -232,7 +230,6 @@ export default function ClaimPage() {
       const ephemeralAccount = privateKeyToAccount(parsed.ephemeralKey);
 
       setBusy('Signing payout authorization locally (key stays in browser)…');
-      // Only the signed EIP-712 claim payload is sent to the relayer — NEVER the ephemeral private key!
       const signature = await ephemeralAccount.signTypedData({
         domain: {
           name: 'PocketRouter',
@@ -279,11 +276,11 @@ export default function ClaimPage() {
   const relayDisabled = !RELAYER_API_URL || !routerAddress || Boolean(busy) || parsed?.type !== 'open';
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       <div className="flex items-center justify-between">
         <Link
           href="/send"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted transition hover:text-ink"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted transition hover:text-ink"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>Back to Send</span>
@@ -292,14 +289,14 @@ export default function ClaimPage() {
 
       <section>
         <div className="flex flex-wrap items-center gap-2.5">
-          <p className="text-xs font-medium uppercase tracking-wider text-sage">Claim</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sage">Claim</p>
           {routerAddress && (
-            <span className="inline-flex items-center rounded-full border border-sage/20 bg-sage-soft/75 px-2.5 py-0.5 text-[11px] font-medium text-sage-dark">
-              <LivePulseDot label="BSC Testnet" />
+            <span className="inline-flex items-center rounded-full border border-border-soft bg-surface px-2.5 py-0.5 text-[11px] font-medium text-ink-muted">
+              <LivePulseDot tone="bright" label="BSC Testnet" />
             </span>
           )}
         </div>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+        <h1 className="mt-1.5 text-3xl font-semibold tracking-[-0.035em] text-ink sm:text-4xl">
           Receive a private link
         </h1>
         <p className="mt-1.5 max-w-xl text-sm text-ink-muted">
@@ -309,7 +306,7 @@ export default function ClaimPage() {
       </section>
 
       <StatusBanner tone="info">
-        <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+        <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
           <Shield className="h-3.5 w-3.5 text-sage" />
           100% in-browser secret handling
         </span>
@@ -326,11 +323,13 @@ export default function ClaimPage() {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.2 }}
-            className="space-y-4 rounded-3xl border border-border-soft bg-surface p-6 shadow-xs"
+            transition={{ duration: 0.22 }}
+            className="space-y-4 rounded-[28px] border border-border-soft bg-surface p-6 shadow-2xs sm:p-8"
           >
             <div className="flex items-center gap-3">
-              <Gift className="h-5 w-5 text-sage" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-sage-soft text-sage-dark">
+                <Gift className="h-5 w-5" />
+              </div>
               <div>
                 <h2 className="text-base font-semibold text-ink">Paste a claim link</h2>
                 <p className="text-xs text-ink-muted">
@@ -344,7 +343,7 @@ export default function ClaimPage() {
                 value={manualPaste}
                 onChange={(e) => setManualPaste(e.target.value)}
                 placeholder="https://…/claim#type=open&id=0&k=0x…"
-                className="flex-1 rounded-2xl border border-border-soft bg-canvas px-4 py-3 font-mono text-xs text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
+                className="flex-1 rounded-2xl border border-border-soft bg-canvas px-4 py-3.5 font-mono text-xs text-ink placeholder:text-ink-muted/60 focus:border-ink/40 focus:outline-none"
               />
               <motion.button
                 type="button"
@@ -352,7 +351,7 @@ export default function ClaimPage() {
                 whileTap={{ scale: 0.97 }}
                 transition={TACTILE_SPRING}
                 onClick={handleLoadPastedLink}
-                className="rounded-2xl bg-sage px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-sage-dark"
+                className="rounded-full bg-obsidian px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-ink/85"
               >
                 Load Link
               </motion.button>
@@ -365,7 +364,7 @@ export default function ClaimPage() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6 }}
             transition={TACTILE_SPRING}
-            className="space-y-5 rounded-3xl border border-border-soft bg-surface p-6 shadow-xs"
+            className="space-y-5 rounded-[28px] border border-border-soft bg-surface p-6 shadow-2xs sm:p-8"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <SealingEnvelope
@@ -387,7 +386,7 @@ export default function ClaimPage() {
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.2 }}
-                className="grid gap-2 rounded-2xl bg-canvas p-4 text-xs sm:grid-cols-3"
+                className="grid gap-3 rounded-2xl border border-border-soft bg-canvas p-4 text-xs sm:grid-cols-3"
               >
                 <div>
                   <span className="text-ink-muted">Sender</span>
@@ -395,7 +394,7 @@ export default function ClaimPage() {
                 </div>
                 <div>
                   <span className="text-ink-muted">Status</span>
-                  <p className="mt-0.5 font-medium text-ink">
+                  <p className="mt-0.5 font-semibold text-ink">
                     {openStatus.claimed ? 'Already claimed' : openStatus.reclaimed ? 'Reclaimed' : 'Ready to claim'}
                   </p>
                 </div>
@@ -409,11 +408,11 @@ export default function ClaimPage() {
             )}
 
             {/* Claim mode toggle: Direct vs Gasless Relay */}
-            <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-surface-muted p-1">
+            <div className="grid grid-cols-2 gap-1.5 rounded-full bg-surface-muted p-1">
               <button
                 type="button"
                 onClick={() => setClaimMode('direct')}
-                className={`relative rounded-xl py-2 text-xs font-medium transition-colors ${
+                className={`relative rounded-full py-2 text-xs font-semibold transition-colors ${
                   claimMode === 'direct' ? 'text-ink' : 'text-ink-muted hover:text-ink'
                 }`}
               >
@@ -421,7 +420,7 @@ export default function ClaimPage() {
                   <motion.span
                     layoutId="claim-mode-pill"
                     transition={TACTILE_SPRING}
-                    className="absolute inset-0 rounded-xl bg-surface shadow-xs"
+                    className="absolute inset-0 rounded-full bg-surface shadow-xs"
                     aria-hidden="true"
                   />
                 )}
@@ -430,7 +429,7 @@ export default function ClaimPage() {
               <button
                 type="button"
                 onClick={() => setClaimMode('relay')}
-                className={`relative inline-flex items-center justify-center gap-1 rounded-xl py-2 text-xs font-medium transition-colors ${
+                className={`relative inline-flex items-center justify-center gap-1 rounded-full py-2 text-xs font-semibold transition-colors ${
                   claimMode === 'relay' ? 'text-ink' : 'text-ink-muted hover:text-ink'
                 }`}
               >
@@ -438,7 +437,7 @@ export default function ClaimPage() {
                   <motion.span
                     layoutId="claim-mode-pill"
                     transition={TACTILE_SPRING}
-                    className="absolute inset-0 rounded-xl bg-surface shadow-xs"
+                    className="absolute inset-0 rounded-full bg-surface shadow-xs"
                     aria-hidden="true"
                   />
                 )}
@@ -459,7 +458,7 @@ export default function ClaimPage() {
                   transition={TACTILE_SPRING}
                   onClick={handleDirectClaim}
                   disabled={directDisabled}
-                  className="w-full rounded-2xl bg-sage py-3 text-sm font-medium text-white transition-colors hover:bg-sage-dark disabled:cursor-not-allowed disabled:opacity-50"
+                  className="w-full rounded-full bg-obsidian py-3.5 text-sm font-semibold text-white transition-colors hover:bg-ink/85 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {busy ? busy : 'Claim to My Private Pocket'}
                 </motion.button>
@@ -482,7 +481,7 @@ export default function ClaimPage() {
                     value={relayRecipient}
                     onChange={(e) => setRelayRecipient(e.target.value)}
                     placeholder={address ?? '0x…'}
-                    className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
+                    className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3.5 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-ink/40 focus:outline-none"
                   />
                 </label>
 
@@ -493,7 +492,7 @@ export default function ClaimPage() {
                   transition={TACTILE_SPRING}
                   onClick={handleRelayedClaim}
                   disabled={relayDisabled}
-                  className="w-full rounded-2xl bg-sage py-3 text-sm font-medium text-white transition-colors hover:bg-sage-dark disabled:cursor-not-allowed disabled:opacity-50"
+                  className="w-full rounded-full bg-obsidian py-3.5 text-sm font-semibold text-white transition-colors hover:bg-ink/85 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {busy ? busy : 'Claim Gaslessly via Relay'}
                 </motion.button>

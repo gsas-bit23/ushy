@@ -288,7 +288,6 @@ export default function SendPage() {
       const origin = typeof window !== 'undefined' ? window.location.origin : '';
 
       if (linkMode === 'open') {
-        // Generate ephemeral keypair strictly in-browser; ONLY public claimSigner goes on-chain
         const ephemeralKey = generatePrivateKey();
         const claimSigner = privateKeyToAccount(ephemeralKey).address;
         const block = await publicClient.getBlock();
@@ -334,7 +333,6 @@ export default function SendPage() {
         setGeneratedUrl(buildOpenClaimUrl(origin, createdId, ephemeralKey));
         setLastTxHash(hash);
       } else {
-        // Recipient-bound link: random 32-byte secret stays strictly in #fragment
         const randomBytes = new Uint8Array(32);
         crypto.getRandomValues(randomBytes);
         const secret = toHex(randomBytes);
@@ -413,18 +411,18 @@ export default function SendPage() {
   const canSubmit = Boolean(onBscTestnet && sdk && routerAddress && isOperator && !busyMessage);
 
   return (
-    <div className="space-y-6">
-      <section className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+    <div className="space-y-7">
+      <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <p className="text-xs font-medium uppercase tracking-wider text-sage">Send</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sage">Send</p>
             {routerAddress && (
-              <span className="inline-flex items-center rounded-full border border-sage/20 bg-sage-soft/75 px-2.5 py-0.5 text-[11px] font-medium text-sage-dark">
-                <LivePulseDot label="BSC Testnet" />
+              <span className="inline-flex items-center rounded-full border border-border-soft bg-surface px-2.5 py-0.5 text-[11px] font-medium text-ink-muted">
+                <LivePulseDot tone="bright" label="BSC Testnet" />
               </span>
             )}
           </div>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+          <h1 className="mt-1.5 text-3xl font-semibold tracking-[-0.035em] text-ink sm:text-4xl">
             Pay without broadcasting the amount
           </h1>
           <p className="mt-1.5 max-w-xl text-sm text-ink-muted">
@@ -432,10 +430,15 @@ export default function SendPage() {
           </p>
         </div>
 
-        <motion.div whileHover={{ y: -1.5 }} whileTap={{ scale: 0.97 }} transition={TACTILE_SPRING} className="self-start sm:self-auto">
+        <motion.div
+          whileHover={{ y: -1.5 }}
+          whileTap={{ scale: 0.97 }}
+          transition={TACTILE_SPRING}
+          className="self-start sm:self-auto"
+        >
           <Link
             href="/claim"
-            className="inline-flex items-center gap-1.5 rounded-full border border-border-soft bg-surface px-4 py-2 text-xs font-medium text-ink transition-colors hover:border-sage/40 hover:text-sage-dark"
+            className="inline-flex items-center gap-2 rounded-full border border-border-soft bg-surface px-4 py-2 text-xs font-semibold text-ink transition-colors hover:border-ink/25"
           >
             <Gift className="h-3.5 w-3.5 text-sage" />
             <span>Have a claim link?</span>
@@ -455,12 +458,12 @@ export default function SendPage() {
       )}
 
       {routerAddress && onBscTestnet && isOperator === false && (
-        <div className="flex flex-col items-start justify-between gap-3 rounded-3xl border border-sage/25 bg-sage-soft/70 p-4 sm:flex-row sm:items-center">
+        <div className="flex flex-col items-start justify-between gap-4 rounded-[24px] border border-sage/25 bg-sage-soft/75 p-5 sm:flex-row sm:items-center">
           <div className="flex items-start gap-3">
             <Unlock className="mt-0.5 h-5 w-5 shrink-0 text-sage-dark" />
             <div>
-              <p className="text-sm font-medium text-sage-dark">One-time approval needed</p>
-              <p className="text-xs text-sage-dark/80">
+              <p className="text-sm font-semibold text-sage-dark">One-time approval needed</p>
+              <p className="text-xs text-sage-dark/85">
                 Allow Ushy&apos;s router to move encrypted cUSDC from your pocket when you send or create links.
               </p>
             </div>
@@ -472,7 +475,7 @@ export default function SendPage() {
             transition={TACTILE_SPRING}
             onClick={handleEnableOperator}
             disabled={Boolean(busyMessage)}
-            className="rounded-full bg-sage px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-sage-dark disabled:opacity-50"
+            className="rounded-full bg-obsidian px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-ink/85 disabled:opacity-50"
           >
             Enable Private Sending
           </motion.button>
@@ -480,7 +483,7 @@ export default function SendPage() {
       )}
 
       {/* Sub-mode tabs */}
-      <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-surface-muted p-1.5">
+      <div className="grid grid-cols-3 gap-1.5 rounded-full bg-surface-muted p-1.5">
         {SEND_TABS.map(({ id, label, icon: Icon }) => {
           const active = tab === id;
           return (
@@ -491,7 +494,7 @@ export default function SendPage() {
                 setTab(id);
                 setError(null);
               }}
-              className={`relative flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-medium transition-colors sm:text-sm ${
+              className={`relative flex items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-semibold transition-colors sm:text-sm ${
                 active ? 'text-ink' : 'text-ink-muted hover:text-ink'
               }`}
             >
@@ -499,7 +502,7 @@ export default function SendPage() {
                 <motion.span
                   layoutId="send-mode-tab-pill"
                   transition={TACTILE_SPRING}
-                  className="absolute inset-0 rounded-xl bg-surface shadow-xs"
+                  className="absolute inset-0 rounded-full bg-surface shadow-xs"
                   aria-hidden="true"
                 />
               )}
@@ -518,17 +521,17 @@ export default function SendPage() {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="space-y-4 rounded-3xl border border-border-soft bg-surface p-6 shadow-xs"
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className="space-y-5 rounded-[28px] border border-border-soft bg-surface p-6 shadow-2xs sm:p-8"
           >
             <div>
-              <h2 className="text-base font-semibold text-ink">Direct Private Send</h2>
+              <h2 className="text-lg font-semibold tracking-[-0.02em] text-ink">Direct Private Send</h2>
               <p className="mt-0.5 text-xs text-ink-muted">
                 Only you and the recipient can decrypt the amount. Public explorers only see that a transfer happened.
               </p>
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-4">
               <label className="block">
                 <span className="text-xs font-medium text-ink-muted">Recipient wallet address</span>
                 <input
@@ -536,11 +539,11 @@ export default function SendPage() {
                   value={recipient}
                   onChange={(e) => setRecipient(e.target.value)}
                   placeholder="0x…"
-                  className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
+                  className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3.5 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-ink/40 focus:outline-none"
                 />
               </label>
 
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block">
                   <span className="text-xs font-medium text-ink-muted">Amount (cUSDC)</span>
                   <div className="relative mt-1.5">
@@ -553,7 +556,7 @@ export default function SendPage() {
                       value={privateAmount}
                       onChange={(e) => setPrivateAmount(e.target.value)}
                       placeholder="50.00"
-                      className="w-full rounded-2xl border border-border-soft bg-canvas py-3 pl-8 pr-4 text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
+                      className="w-full rounded-2xl border border-border-soft bg-canvas py-3.5 pl-8 pr-4 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-ink/40 focus:outline-none"
                     />
                   </div>
                 </label>
@@ -565,7 +568,7 @@ export default function SendPage() {
                     value={memo}
                     onChange={(e) => setMemo(e.target.value)}
                     placeholder="Dinner split"
-                    className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3 text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
+                    className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3.5 text-sm text-ink placeholder:text-ink-muted/60 focus:border-ink/40 focus:outline-none"
                   />
                 </label>
               </div>
@@ -578,7 +581,7 @@ export default function SendPage() {
               transition={TACTILE_SPRING}
               onClick={handlePrivateSend}
               disabled={!canSubmit}
-              className="w-full rounded-2xl bg-sage py-3 text-sm font-medium text-white transition-colors hover:bg-sage-dark disabled:cursor-not-allowed disabled:opacity-50"
+              className="w-full rounded-full bg-obsidian py-3.5 text-sm font-semibold text-white transition-colors hover:bg-ink/85 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {busyMessage ? 'Sending…' : 'Send Privately'}
             </motion.button>
@@ -592,11 +595,11 @@ export default function SendPage() {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="space-y-4 rounded-3xl border border-border-soft bg-surface p-6 shadow-xs"
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className="space-y-5 rounded-[28px] border border-border-soft bg-surface p-6 shadow-2xs sm:p-8"
           >
             <div>
-              <h2 className="text-base font-semibold text-ink">3-Way Decoy Send</h2>
+              <h2 className="text-lg font-semibold tracking-[-0.02em] text-ink">3-Way Decoy Send</h2>
               <p className="mt-0.5 text-xs text-ink-muted">
                 Send your real payment alongside two encrypted $0 transfers in a single transaction.
               </p>
@@ -609,8 +612,8 @@ export default function SendPage() {
               decoy recipient can also see their own receipt was $0.
             </StatusBanner>
 
-            <div className="space-y-3">
-              <div className="grid gap-3 sm:grid-cols-3">
+            <div className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-3">
                 <label className="block sm:col-span-2">
                   <span className="text-xs font-medium text-ink-muted">Real recipient address</span>
                   <input
@@ -618,7 +621,7 @@ export default function SendPage() {
                     value={decoyRealRecipient}
                     onChange={(e) => setDecoyRealRecipient(e.target.value)}
                     placeholder="0x…"
-                    className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
+                    className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3.5 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-ink/40 focus:outline-none"
                   />
                 </label>
 
@@ -634,13 +637,13 @@ export default function SendPage() {
                       value={decoyAmount}
                       onChange={(e) => setDecoyAmount(e.target.value)}
                       placeholder="125.00"
-                      className="w-full rounded-2xl border border-border-soft bg-canvas py-3 pl-8 pr-4 text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
+                      className="w-full rounded-2xl border border-border-soft bg-canvas py-3.5 pl-8 pr-4 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-ink/40 focus:outline-none"
                     />
                   </div>
                 </label>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block">
                   <span className="text-xs font-medium text-ink-muted">Decoy address #1 ($0)</span>
                   <input
@@ -648,7 +651,7 @@ export default function SendPage() {
                     value={decoyAddr1}
                     onChange={(e) => setDecoyAddr1(e.target.value)}
                     placeholder="0x…"
-                    className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
+                    className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3.5 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-ink/40 focus:outline-none"
                   />
                 </label>
 
@@ -659,7 +662,7 @@ export default function SendPage() {
                     value={decoyAddr2}
                     onChange={(e) => setDecoyAddr2(e.target.value)}
                     placeholder="0x…"
-                    className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
+                    className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3.5 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-ink/40 focus:outline-none"
                   />
                 </label>
               </div>
@@ -672,7 +675,7 @@ export default function SendPage() {
               transition={TACTILE_SPRING}
               onClick={handleDecoySend}
               disabled={!canSubmit}
-              className="w-full rounded-2xl bg-sage py-3 text-sm font-medium text-white transition-colors hover:bg-sage-dark disabled:cursor-not-allowed disabled:opacity-50"
+              className="w-full rounded-full bg-obsidian py-3.5 text-sm font-semibold text-white transition-colors hover:bg-ink/85 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {busyMessage ? 'Sending…' : 'Send with 2 Decoys'}
             </motion.button>
@@ -686,12 +689,14 @@ export default function SendPage() {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="space-y-4 rounded-3xl border border-border-soft bg-surface p-6 shadow-xs"
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className="space-y-5 rounded-[28px] border border-border-soft bg-surface p-6 shadow-2xs sm:p-8"
           >
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="text-base font-semibold text-ink">Create a Private Claim Link</h2>
+                <h2 className="text-lg font-semibold tracking-[-0.02em] text-ink">
+                  Create a Private Claim Link
+                </h2>
                 <p className="mt-0.5 text-xs text-ink-muted">
                   Share via DM or QR. The secret stays strictly in the link&apos;s <code className="font-mono">#</code>{' '}
                   fragment and never touches a server.
@@ -702,7 +707,7 @@ export default function SendPage() {
                 <button
                   type="button"
                   onClick={() => setLinkMode('open')}
-                  className={`relative rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+                  className={`relative rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                     linkMode === 'open' ? 'text-ink' : 'text-ink-muted hover:text-ink'
                   }`}
                 >
@@ -719,7 +724,7 @@ export default function SendPage() {
                 <button
                   type="button"
                   onClick={() => setLinkMode('bound')}
-                  className={`relative rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+                  className={`relative rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                     linkMode === 'bound' ? 'text-ink' : 'text-ink-muted hover:text-ink'
                   }`}
                 >
@@ -751,7 +756,7 @@ export default function SendPage() {
               )}
             </StatusBanner>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2">
               <label className="block">
                 <span className="text-xs font-medium text-ink-muted">Amount to lock (cUSDC)</span>
                 <div className="relative mt-1.5">
@@ -764,7 +769,7 @@ export default function SendPage() {
                     value={linkAmount}
                     onChange={(e) => setLinkAmount(e.target.value)}
                     placeholder="75.00"
-                    className="w-full rounded-2xl border border-border-soft bg-canvas py-3 pl-8 pr-4 text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
+                    className="w-full rounded-2xl border border-border-soft bg-canvas py-3.5 pl-8 pr-4 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-ink/40 focus:outline-none"
                   />
                 </div>
               </label>
@@ -774,7 +779,7 @@ export default function SendPage() {
                 <select
                   value={linkExpirySec}
                   onChange={(e) => setLinkExpirySec(Number(e.target.value))}
-                  className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3 text-sm text-ink focus:border-sage focus:outline-none"
+                  className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3.5 text-sm text-ink focus:border-ink/40 focus:outline-none"
                 >
                   {EXPIRY_OPTIONS.map((opt) => (
                     <option key={opt.seconds} value={opt.seconds}>
@@ -793,7 +798,7 @@ export default function SendPage() {
                   value={boundRecipient}
                   onChange={(e) => setBoundRecipient(e.target.value)}
                   placeholder="0x…"
-                  className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
+                  className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3.5 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-ink/40 focus:outline-none"
                 />
               </label>
             )}
@@ -805,9 +810,9 @@ export default function SendPage() {
               transition={TACTILE_SPRING}
               onClick={handleCreateClaimLink}
               disabled={!canSubmit}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-sage py-3 text-sm font-medium text-white transition-colors hover:bg-sage-dark disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-obsidian py-3.5 text-sm font-semibold text-white transition-colors hover:bg-ink/85 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <KeyRound className="h-4 w-4" />
+              <KeyRound className="h-4 w-4 text-[#10B981]" />
               <span>{busyMessage ? 'Creating link…' : 'Create Private Claim Link'}</span>
             </motion.button>
 
@@ -819,7 +824,7 @@ export default function SendPage() {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -6 }}
                   transition={TACTILE_SPRING}
-                  className="space-y-3 rounded-2xl border border-sage/30 bg-sage-soft/70 p-4"
+                  className="space-y-4 rounded-2xl border border-sage/30 bg-sage-soft/70 p-5"
                 >
                   <SealingEnvelope
                     mode="seal"
@@ -831,7 +836,7 @@ export default function SendPage() {
                       type="text"
                       readOnly
                       value={generatedUrl}
-                      className="min-w-0 flex-1 rounded-xl border border-sage/20 bg-surface px-3 py-2 font-mono text-xs text-ink"
+                      className="min-w-0 flex-1 rounded-xl border border-sage/20 bg-surface px-3.5 py-2.5 font-mono text-xs text-ink"
                     />
                     <motion.button
                       type="button"
@@ -839,9 +844,9 @@ export default function SendPage() {
                       whileTap={{ scale: 0.95 }}
                       transition={TACTILE_SPRING}
                       onClick={handleCopyUrl}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-sage px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-sage-dark"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-obsidian px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-ink/85"
                     >
-                      {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                      {copied ? <Check className="h-3.5 w-3.5 text-[#10B981]" /> : <Copy className="h-3.5 w-3.5" />}
                       <span>{copied ? 'Copied' : 'Copy'}</span>
                     </motion.button>
                   </div>

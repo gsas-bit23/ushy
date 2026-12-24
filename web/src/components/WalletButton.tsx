@@ -21,12 +21,12 @@ export function WalletButton() {
           type="button"
           whileHover={{ y: -1 }}
           whileTap={{ scale: 0.97 }}
-          transition={{ type: 'spring', stiffness: 450, damping: 28 }}
+          transition={{ type: 'spring', stiffness: 460, damping: 28 }}
           onClick={() => injectedConnector && connect({ connector: injectedConnector })}
           disabled={isConnecting || !injectedConnector}
-          className="inline-flex items-center gap-2 rounded-full bg-sage px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-sage-dark disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-xs font-medium text-white shadow-xs transition-colors hover:bg-ink/85 disabled:opacity-50 sm:text-sm"
         >
-          <Wallet className="h-4 w-4" />
+          <Wallet className="h-3.5 w-3.5" />
           <span>{isConnecting ? 'Connecting…' : 'Connect Wallet'}</span>
         </motion.button>
         {connectError && (
@@ -45,7 +45,7 @@ export function WalletButton() {
           type="button"
           whileHover={{ y: -1 }}
           whileTap={{ scale: 0.97 }}
-          transition={{ type: 'spring', stiffness: 450, damping: 28 }}
+          transition={{ type: 'spring', stiffness: 460, damping: 28 }}
           onClick={() => switchChain({ chainId: BSC_TESTNET_CHAIN_ID })}
           disabled={isSwitching}
           className="inline-flex items-center gap-1.5 rounded-full bg-amber-soft px-3.5 py-2 text-xs font-medium text-amber-ink ring-1 ring-amber-ink/20 transition-colors hover:bg-amber-soft/80"
@@ -68,8 +68,8 @@ export function WalletButton() {
 
   return (
     <div className="flex items-center gap-1.5">
-      <div className="inline-flex items-center gap-2 rounded-full border border-border-soft bg-surface px-3.5 py-1.5 text-xs font-medium text-ink">
-        <LivePulseDot />
+      <div className="inline-flex items-center gap-2 rounded-full border border-border-soft bg-surface px-3.5 py-1.5 text-xs font-medium text-ink shadow-2xs">
+        <LivePulseDot tone="bright" />
         <span className="hidden text-ink-muted sm:inline">BSC Testnet</span>
         <span className="font-mono text-ink">{shortAddress(address)}</span>
       </div>

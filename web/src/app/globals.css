@@ -1,19 +1,28 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-canvas: #f7f5f0;
-  --color-surface: #fdfcfa;
-  --color-surface-muted: #f0ede6;
-  --color-border-soft: #e5e0d6;
-  --color-ink: #1d2220;
-  --color-ink-muted: #5a615d;
-  --color-sage: #3d6356;
-  --color-sage-dark: #2f4f44;
-  --color-sage-soft: #eaf1ee;
-  --color-amber-soft: #f6efe0;
-  --color-amber-ink: #7d5b1f;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --color-obsidian: #0a0b0d;
+  --color-obsidian-elevated: #121417;
+  --color-obsidian-subtle: #181b20;
+  --color-canvas: #f3f4f2;
+  --color-surface: #ffffff;
+  --color-surface-muted: #ebede9;
+  --color-border-soft: #e4e6e3;
+  --color-ink: #111312;
+  --color-ink-muted: #5c635f;
+  --color-emerald-accent: #10b981;
+  --color-sage: #0f8f67;
+  --color-sage-dark: #0b7454;
+  --color-sage-soft: #e8f7f1;
+  --color-amber-soft: #fef6e7;
+  --color-amber-ink: #9a5b13;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 html,
@@ -22,9 +31,94 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
 }
 
 ::selection {
-  background-color: #d7e5de;
-  color: #1d2220;
+  background-color: rgba(16, 185, 129, 0.22);
+  color: #111312;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle ambient keyframes for product visuals */
+@keyframes ushy-shimmer {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes ushy-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes ushy-pulse-ring {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.55;
+  }
+  70% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+.animate-ushy-shimmer {
+  animation: ushy-shimmer 2.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.animate-ushy-float {
+  animation: ushy-float 5.6s ease-in-out infinite;
+}
+
+.animate-ushy-pulse-ring {
+  animation: ushy-pulse-ring 2.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+/* Tactile editorial transition curve */
+.ushy-ease {
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Interactive card hover sheen */
+.ushy-card-interactive {
+  transition:
+    transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ushy-card-interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 40px -24px rgba(10, 11, 13, 0.16);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-ushy-shimmer,
+  .animate-ushy-float,
+  .animate-ushy-pulse-ring {
+    animation: none !important;
+  }
+  .ushy-card-interactive:hover {
+    transform: none;
+  }
 }

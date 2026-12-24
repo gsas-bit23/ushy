@@ -27,7 +27,11 @@ const SENSITIVE_FIELD_NAMES = new Set(['value', 'amount', 'secret', 'secretHash'
 
 function extractEventSchemas(
   contract: string,
-  abi: readonly { readonly type: string; readonly name?: string; readonly inputs?: readonly { readonly name?: string; readonly type: string }[] }[],
+  abi: readonly {
+    readonly type: string;
+    readonly name?: string;
+    readonly inputs?: readonly { readonly name?: string; readonly type: string }[];
+  }[],
 ): EventSchemaRow[] {
   return abi
     .filter((item) => item.type === 'event' && item.name)
@@ -287,10 +291,10 @@ export default function LeakCheckPage() {
   }, [txHashInput, publicClient]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       <section>
-        <p className="text-xs font-medium uppercase tracking-wider text-sage">BscScan Leak Check</p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sage">BscScan Leak Check</p>
+        <h1 className="mt-1.5 text-3xl font-semibold tracking-[-0.035em] text-ink sm:text-4xl">
           Verify what actually lands on-chain
         </h1>
         <p className="mt-1.5 max-w-2xl text-sm text-ink-muted">
@@ -315,11 +319,11 @@ export default function LeakCheckPage() {
       )}
 
       {/* Side-by-side ABI event schema comparison */}
-      <section className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-3xl border border-amber-ink/20 bg-surface p-5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-ink">Standard ERC-20 Events</h2>
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-soft px-2.5 py-0.5 text-[11px] font-medium text-amber-ink">
+      <section className="grid gap-5 lg:grid-cols-2">
+        <div className="rounded-[28px] border border-amber-ink/20 bg-surface p-6 shadow-2xs">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-semibold tracking-tight text-ink">Standard ERC-20 Events</h2>
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-soft px-3 py-0.5 text-[11px] font-semibold text-amber-ink">
               <AlertTriangle className="h-3 w-3" />
               <span>Public amount</span>
             </span>
@@ -330,7 +334,7 @@ export default function LeakCheckPage() {
 
           <div className="mt-4 space-y-3">
             {erc20Events.map((ev) => (
-              <div key={ev.name} className="rounded-2xl border border-border-soft bg-canvas p-3.5">
+              <div key={ev.name} className="rounded-2xl border border-border-soft bg-canvas p-4">
                 <p className="font-mono text-xs font-semibold text-ink">{ev.name}</p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {ev.fields.map((f) => {
@@ -353,10 +357,10 @@ export default function LeakCheckPage() {
           </div>
         </div>
 
-        <div className="rounded-3xl border border-sage/30 bg-surface p-5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-ink">Ushy Contract Events (Verified ABI)</h2>
-            <span className="inline-flex items-center gap-1 rounded-full bg-sage-soft px-2.5 py-0.5 text-[11px] font-medium text-sage-dark">
+        <div className="rounded-[28px] border border-sage/30 bg-surface p-6 shadow-2xs">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-semibold tracking-tight text-ink">Ushy Contract Events (Verified ABI)</h2>
+            <span className="inline-flex items-center gap-1 rounded-full bg-sage-soft px-3 py-0.5 text-[11px] font-semibold text-sage-dark">
               <ShieldCheck className="h-3 w-3" />
               <span>0 amount / secret fields</span>
             </span>
@@ -368,10 +372,10 @@ export default function LeakCheckPage() {
 
           <div className="mt-4 space-y-2.5">
             {ushyEvents.map((ev) => (
-              <div key={`${ev.contract}-${ev.name}`} className="rounded-2xl border border-border-soft bg-canvas p-3">
+              <div key={`${ev.contract}-${ev.name}`} className="rounded-2xl border border-border-soft bg-canvas p-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <p className="font-mono text-xs font-semibold text-ink">{ev.name}</p>
-                  <span className="text-[10px] font-medium text-sage-dark">{ev.contract}</span>
+                  <span className="text-[10px] font-semibold text-sage-dark">{ev.contract}</span>
                 </div>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {ev.fields.map((f) => (
@@ -391,36 +395,38 @@ export default function LeakCheckPage() {
 
       {/* Measured Gas, Calldata, Log Bytes & Side-Channel Benchmark Results */}
       {benchmark && (
-        <section className="space-y-4 rounded-3xl border border-border-soft bg-surface p-6 shadow-xs">
+        <section className="space-y-5 rounded-[28px] border border-border-soft bg-surface p-6 shadow-2xs sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-start gap-2.5">
-              <BarChart3 className="mt-0.5 h-4 w-4 shrink-0 text-sage" />
+              <BarChart3 className="mt-0.5 h-4.5 w-4.5 shrink-0 text-sage" />
               <div>
-                <h2 className="text-base font-semibold text-ink">Measured Gas, Footprint &amp; Exposure Audit</h2>
+                <h2 className="text-lg font-semibold tracking-[-0.02em] text-ink">
+                  Measured Gas, Footprint &amp; Exposure Audit
+                </h2>
                 <p className="text-xs text-ink-muted">
                   Exact figures computed from mined transaction inputs and receipt logs — zero synthetic privacy scores.
                 </p>
               </div>
             </div>
             <span
-              className={`inline-flex items-center rounded-full px-3 py-1 text-[11px] font-medium ${
+              className={`inline-flex items-center rounded-full px-3 py-1 text-[11px] font-semibold ${
                 benchmarkSource === 'bsc-testnet'
                   ? 'bg-sage-soft text-sage-dark'
                   : 'bg-amber-soft text-amber-ink'
               }`}
             >
               {benchmarkSource === 'bsc-testnet' ? (
-                <LivePulseDot label="Live BSC Testnet (chain 97)" />
+                <LivePulseDot tone="bright" label="Live BSC Testnet (chain 97)" />
               ) : (
                 'Local mock baseline — live BSC Testnet run pending deploy'
               )}
             </span>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="rounded-2xl border border-border-soft bg-canvas p-3.5">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="rounded-2xl border border-border-soft bg-canvas p-4">
               <p className="text-[11px] font-medium text-ink-muted">Private Send vs Public ERC-20</p>
-              <p className="mt-1 font-mono text-sm font-semibold text-ink">
+              <p className="mt-1.5 font-mono text-base font-semibold text-ink tabular-nums">
                 {benchmark.summary.sendPrivateGasUsed.toLocaleString('en-US')} gas
               </p>
               <p className="mt-0.5 text-[11px] text-ink-muted">
@@ -428,18 +434,18 @@ export default function LeakCheckPage() {
                 {benchmark.summary.baselineErc20GasUsed.toLocaleString('en-US')} gas)
               </p>
             </div>
-            <div className="rounded-2xl border border-border-soft bg-canvas p-3.5">
+            <div className="rounded-2xl border border-border-soft bg-canvas p-4">
               <p className="text-[11px] font-medium text-ink-muted">3-Leg Decoy Send</p>
-              <p className="mt-1 font-mono text-sm font-semibold text-ink">
+              <p className="mt-1.5 font-mono text-base font-semibold text-ink tabular-nums">
                 {benchmark.summary.sendWithDecoysGasUsed.toLocaleString('en-US')} gas
               </p>
               <p className="mt-0.5 text-[11px] text-ink-muted">
                 {benchmark.summary.sendWithDecoysGasRatioVsErc20}x baseline (3 identical-shape legs)
               </p>
             </div>
-            <div className="rounded-2xl border border-border-soft bg-canvas p-3.5">
+            <div className="rounded-2xl border border-border-soft bg-canvas p-4">
               <p className="text-[11px] font-medium text-ink-muted">Plaintext Amount Leaks Found</p>
-              <p className="mt-1 font-mono text-sm font-semibold text-sage-dark">
+              <p className="mt-1.5 font-mono text-base font-semibold text-sage-dark tabular-nums">
                 {benchmark.summary.confidentialTxsWithPlaintextAmountLeak} on Ushy txs
               </p>
               <p className="mt-0.5 text-[11px] text-ink-muted">
@@ -482,12 +488,12 @@ export default function LeakCheckPage() {
             <table className="w-full min-w-[680px] border-collapse text-left text-xs">
               <thead className="bg-canvas text-[11px] text-ink-muted">
                 <tr>
-                  <th className="px-3.5 py-2.5 font-medium">Operation</th>
-                  <th className="px-3.5 py-2.5 text-right font-medium">Gas Used</th>
-                  <th className="px-3.5 py-2.5 text-right font-medium">Calldata (B)</th>
-                  <th className="px-3.5 py-2.5 text-right font-medium">Logs / Bytes</th>
-                  <th className="px-3.5 py-2.5 text-center font-medium">Amount Leak</th>
-                  <th className="px-3.5 py-2.5 text-center font-medium">Secret / Key</th>
+                  <th className="px-4 py-3 font-semibold">Operation</th>
+                  <th className="px-4 py-3 text-right font-semibold">Gas Used</th>
+                  <th className="px-4 py-3 text-right font-semibold">Calldata (B)</th>
+                  <th className="px-4 py-3 text-right font-semibold">Logs / Bytes</th>
+                  <th className="px-4 py-3 text-center font-semibold">Amount Leak</th>
+                  <th className="px-4 py-3 text-center font-semibold">Secret / Key</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-soft bg-surface font-mono text-[11px]">
@@ -506,17 +512,19 @@ export default function LeakCheckPage() {
                       : 'None';
                     return (
                       <tr key={row.step}>
-                        <td className="px-3.5 py-2 font-sans font-medium text-ink">{row.step}</td>
-                        <td className="px-3.5 py-2 text-right text-ink">{row.gasUsed.toLocaleString('en-US')}</td>
-                        <td className="px-3.5 py-2 text-right text-ink-muted">
+                        <td className="px-4 py-2.5 font-sans font-medium text-ink">{row.step}</td>
+                        <td className="px-4 py-2.5 text-right text-ink tabular-nums">
+                          {row.gasUsed.toLocaleString('en-US')}
+                        </td>
+                        <td className="px-4 py-2.5 text-right text-ink-muted tabular-nums">
                           {row.calldataBytes.toLocaleString('en-US')}
                         </td>
-                        <td className="px-3.5 py-2 text-right text-ink-muted">
+                        <td className="px-4 py-2.5 text-right text-ink-muted tabular-nums">
                           {row.logCount} / {row.rawLogBytes.toLocaleString('en-US')} B
                         </td>
-                        <td className="px-3.5 py-2 text-center">
+                        <td className="px-4 py-2.5 text-center">
                           <span
-                            className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${
+                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
                               row.exposure.plaintextAmountLeaked
                                 ? 'bg-amber-soft text-amber-ink'
                                 : 'bg-sage-soft text-sage-dark'
@@ -525,7 +533,7 @@ export default function LeakCheckPage() {
                             {row.exposure.plaintextAmountLeaked ? 'YES' : 'NO'}
                           </span>
                         </td>
-                        <td className="px-3.5 py-2 text-center text-ink-muted">{secretLabel}</td>
+                        <td className="px-4 py-2.5 text-center text-ink-muted">{secretLabel}</td>
                       </tr>
                     );
                   })}
@@ -533,11 +541,11 @@ export default function LeakCheckPage() {
             </table>
           </div>
 
-          <div className="grid gap-3 lg:grid-cols-2">
-            <div className="rounded-2xl border border-border-soft bg-canvas p-4 text-xs">
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="rounded-2xl border border-border-soft bg-canvas p-5 text-xs">
               <p className="font-semibold text-ink">Side-Channel Check: Balance Proof (True vs False)</p>
               {benchmark.sideChannelChecks.proveBalance.controlledSameRungComparison ? (
-                <div className="mt-2 space-y-1 text-ink-muted">
+                <div className="mt-2 space-y-1.5 text-ink-muted">
                   <p>
                     Controlled same-rung (rung{' '}
                     {benchmark.sideChannelChecks.proveBalance.controlledSameRungComparison.rung}): identical log count (
@@ -554,7 +562,7 @@ export default function LeakCheckPage() {
                     )}
                     ).
                   </p>
-                  <p className="font-mono text-[11px] text-ink">
+                  <p className="font-mono text-[11px] font-semibold text-ink">
                     {benchmarkSource === 'bsc-testnet' ? 'Live gas delta' : 'Mock gas delta'} (true − false): cold{' '}
                     {benchmark.sideChannelChecks.proveBalance.controlledSameRungComparison.coldDeltaTrueMinusFalse.toLocaleString(
                       'en-US',
@@ -572,7 +580,7 @@ export default function LeakCheckPage() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-border-soft bg-canvas p-4 text-xs">
+            <div className="rounded-2xl border border-border-soft bg-canvas p-5 text-xs">
               <p className="font-semibold text-ink">Side-Channel Check: 3-Leg Decoy Indistinguishability</p>
               <p className="mt-2 text-ink-muted">
                 {benchmark.sideChannelChecks.decoyIndistinguishability.privateSentLogCount} PrivateSent logs &amp;{' '}
@@ -606,11 +614,13 @@ export default function LeakCheckPage() {
       )}
 
       {/* Live BSC Testnet tx inspector */}
-      <section className="space-y-4 rounded-3xl border border-border-soft bg-surface p-6 shadow-xs">
+      <section className="space-y-4 rounded-[28px] border border-border-soft bg-surface p-6 shadow-2xs sm:p-8">
         <div className="flex items-center gap-2.5">
-          <Search className="h-4 w-4 text-sage" />
+          <Search className="h-4.5 w-4.5 text-sage" />
           <div>
-            <h2 className="text-base font-semibold text-ink">Live BSC Testnet Transaction Inspector</h2>
+            <h2 className="text-lg font-semibold tracking-[-0.02em] text-ink">
+              Live BSC Testnet Transaction Inspector
+            </h2>
             <p className="text-xs text-ink-muted">
               Paste any BSC Testnet transaction hash to decode its actual on-chain logs directly from RPC.
             </p>
@@ -623,7 +633,7 @@ export default function LeakCheckPage() {
             value={txHashInput}
             onChange={(e) => setTxHashInput(e.target.value)}
             placeholder="0x… (BSC Testnet transaction hash)"
-            className="flex-1 rounded-2xl border border-border-soft bg-canvas px-4 py-3 font-mono text-xs text-ink placeholder:text-ink-muted/60 focus:border-sage focus:outline-none"
+            className="flex-1 rounded-2xl border border-border-soft bg-canvas px-4 py-3.5 font-mono text-xs text-ink placeholder:text-ink-muted/60 focus:border-ink/40 focus:outline-none"
           />
           <motion.button
             type="button"
@@ -632,7 +642,7 @@ export default function LeakCheckPage() {
             transition={{ type: 'spring', stiffness: 430, damping: 30 }}
             onClick={handleInspectTx}
             disabled={inspecting}
-            className="rounded-2xl bg-sage px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-sage-dark disabled:opacity-50"
+            className="rounded-full bg-obsidian px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-ink/85 disabled:opacity-50"
           >
             {inspecting ? 'Inspecting…' : 'Inspect Logs'}
           </motion.button>
@@ -648,7 +658,7 @@ export default function LeakCheckPage() {
             {inspectedLogs.map((log, idx) => (
               <div
                 key={`${log.address}-${idx}`}
-                className={`rounded-2xl border p-3.5 text-xs ${
+                className={`rounded-2xl border p-4 text-xs ${
                   log.hasPlaintextAmountField
                     ? 'border-amber-ink/25 bg-amber-soft/50'
                     : 'border-border-soft bg-canvas'
@@ -672,18 +682,20 @@ export default function LeakCheckPage() {
       </section>
 
       {/* Honest "What still stays visible" checklist */}
-      <section className="rounded-3xl border border-border-soft bg-surface p-6 shadow-xs">
+      <section className="rounded-[28px] border border-border-soft bg-surface p-6 shadow-2xs sm:p-8">
         <div className="flex items-center gap-2">
-          <Eye className="h-4 w-4 text-amber-ink" />
-          <h2 className="text-base font-semibold text-ink">What still stays visible (honest checklist)</h2>
+          <Eye className="h-4.5 w-4.5 text-amber-ink" />
+          <h2 className="text-lg font-semibold tracking-[-0.02em] text-ink">
+            What still stays visible (honest checklist)
+          </h2>
         </div>
         <p className="mt-1 text-xs text-ink-muted">
           Encrypted amounts protect your balances and transfer values — not blockchain metadata. Keep these in mind:
         </p>
 
-        <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+        <ul className="mt-5 grid gap-3.5 sm:grid-cols-2">
           {STILL_VISIBLE_ITEMS.map((item) => (
-            <li key={item.title} className="flex items-start gap-2.5 rounded-2xl bg-canvas p-3.5 text-xs">
+            <li key={item.title} className="flex items-start gap-2.5 rounded-2xl border border-border-soft bg-canvas p-4 text-xs">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-amber-ink" />
               <div>
                 <p className="font-semibold text-ink">{item.title}</p>
