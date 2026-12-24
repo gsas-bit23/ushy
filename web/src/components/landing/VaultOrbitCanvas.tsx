@@ -65,6 +65,11 @@ interface SmokedRingSpec {
 const LOOP_PERIOD_SEC = 10.0;
 // Reduced-motion composed hero frame: 3 luminous arcs locked 120° on equilibrium ring + crisp wave expanding
 const STATIC_COMPOSED_U = 0.735;
+/**
+ * Uniform enlargement of the sphere + orbital assembly so the 3D composition fills the square
+ * stage (with the steeper camera elevation below it stays inside the radial mask's sweet spot).
+ */
+const ASSEMBLY_SCALE = 1.0;
 
 /**
  * 3 architectural smoked-glass orbital bands (no symmetric atom crossings):
@@ -75,8 +80,8 @@ const STATIC_COMPOSED_U = 0.735;
 const SMOKED_RINGS: readonly SmokedRingSpec[] = [
   {
     radiusFrac: 0.312,
-    tiltX: 0.54,
-    tiltZ: 0.24,
+    tiltX: 0.72,
+    tiltZ: 0.3,
     spinSpeed: -0.09,
     glintSpeed: 0.42,
     glintPhase: 0.8,
@@ -102,8 +107,8 @@ const SMOKED_RINGS: readonly SmokedRingSpec[] = [
   },
   {
     radiusFrac: 0.445,
-    tiltX: -0.34,
-    tiltZ: -0.22,
+    tiltX: -0.5,
+    tiltZ: -0.3,
     spinSpeed: 0.06,
     glintSpeed: 0.28,
     glintPhase: 4.4,
@@ -123,9 +128,10 @@ function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
 
-function smoothstep(edge0: number, edge1: number, x: number): number {
+/** Raised-cosine (Hann) ease: C1, with zero slope at both ends. */
+function raisedCosine(edge0: number, edge1: number, x: number): number {
   const t = clamp((x - edge0) / Math.max(edge1 - edge0, 1e-6), 0, 1);
-  return t * t * (3 - 2 * t);
+  return 0.5 - 0.5 * Math.cos(Math.PI * t);
 }
 
 function easeOutCubic(t: number): number {
@@ -504,46 +510,54 @@ export function VaultOrbitCanvas({ className = '' }: { className?: string }) {
       const cx = width * 0.5;
       const cy = height * 0.5;
       const focalLength = stageSize * 2.85;
-      const coreR = stageSize * 0.196;
+      const coreR = stageSize * 0.196 * 1.2;
 
       // Narrative loop progress u in [0, 1)
       const u = prefersReducedMotion ? STATIC_COMPOSED_U : (time % LOOP_PERIOD_SEC) / LOOP_PERIOD_SEC;
-      const ambientTime = prefersReducedMotion ? 3.6 : time;
+      // Loop-periodic phase: every ambient motion below is an integer harmonic of this,
+      // so frame(0) and frame(10s) are identical in pose AND angular velocity.
+      const loopPhase = prefersReducedMotion ? 2.26 : u * Math.PI * 2;
 
       // Poised architectural camera elevation + whisper ambient drift + spring pointer tilt
-      const basePitch = 0.37 + (prefersReducedMotion ? 0 : Math.sin(ambientTime * 0.26) * 0.022);
-      const baseYaw = prefersReducedMotion ? -0.14 : Math.sin(ambientTime * 0.18) * 0.055;
+      // Steeper elevation opens the orbits vertically so the composition reads sculptural, not flat
+      const basePitch = 0.66 + (prefersReducedMotion ? 0 : Math.sin(loopPhase) * 0.022);
+      const baseYaw = prefersReducedMotion ? -0.14 : Math.sin(loopPhase * 2 + 0.9) * 0.05;
       const camPitch = basePitch + (prefersReducedMotion ? 0 : tilt.pitch);
       const camYaw = baseYaw + (prefersReducedMotion ? 0 : tilt.yaw);
 
-      // --- 10s 3-Act Choreography Curves (C1 smooth & seamless at u = 0 / 1) ---
-      // Act 1 (0.00..0.30): Single emerald pulse emerges from core along tilted meridian
-      const emergeT = smoothstep(0.025, 0.19, u);
-      const foldBackT = smoothstep(0.84, 0.975, u);
-      const activeArcVisibility = smoothstep(0.015, 0.095, u) * (1 - smoothstep(0.895, 0.985, u));
+      // --- 10s 3-Act Choreography Curves (raised-cosine, C1, seamlessly periodic) ---
+      // Every arc is invisible at u = 0 and u = 1, so the loop seam carries no arc at all.
+      // Act 1: single emerald pulse emerges from the core along the tilted meridian and fades in (>= 0.8s)
+      const emergeT = raisedCosine(0.0, 0.18, u);
+      const foldBackT = raisedCosine(0.9, 1.0, u);
+      const leadVisibility = raisedCosine(0.0, 0.1, u) * (1 - raisedCosine(0.91, 1.0, u));
 
-      // Act 2 (0.26..0.62): Pulse separates into 3 identical glowing emerald light-arcs 120° apart
-      const splitT = smoothstep(0.25, 0.43, u) * (1 - smoothstep(0.87, 0.98, u));
+      // Siblings fade in fully while still perfectly coincident with the lead pulse (>= 0.8s),
+      // and fade out only after they have glided back onto it (>= 0.8s)
+      const siblingGain = raisedCosine(0.1, 0.19, u) * (1 - raisedCosine(0.83, 0.92, u));
 
-      // Act 3 (0.56..0.88): 3 arcs glide onto flat horizontal equilibrium ring & emit 1 harmonic wave
-      const eqT = smoothstep(0.55, 0.69, u) * (1 - smoothstep(0.86, 0.96, u));
+      // Act 2: the coincident trio splits — phase, inclination and radius glide apart from the shared origin
+      const splitT = raisedCosine(0.19, 0.42, u) * (1 - raisedCosine(0.7, 0.83, u));
 
-      // Expanding crisp emerald harmonic wave triggered at equilibrium lock (u = 0.69..0.89)
-      const waveRaw = clamp((u - 0.69) / 0.2, 0, 1);
-      const waveActive = u >= 0.69 && u <= 0.89;
+      // Act 3: 3 arcs glide onto the flat horizontal equilibrium ring & emit 1 harmonic wave
+      const eqT = raisedCosine(0.46, 0.62, u) * (1 - raisedCosine(0.68, 0.8, u));
+
+      // Expanding crisp emerald harmonic wave triggered at equilibrium lock
+      const waveRaw = clamp((u - 0.6) / 0.2, 0, 1);
+      const waveActive = u >= 0.6 && u <= 0.8;
       const waveProgress = easeOutCubic(waveRaw);
       const waveAlpha = waveActive
-        ? smoothstep(0, 0.1, waveRaw) * (1 - smoothstep(0.32, 1, waveRaw))
+        ? raisedCosine(0, 0.12, waveRaw) * (1 - raisedCosine(0.35, 1, waveRaw))
         : 0;
 
       // Equilibrium ring emerald illumination envelope (vivid during Act 3 lock)
-      const eqPeak = Math.exp(-Math.pow((u - 0.72) / 0.095, 2));
+      const eqPeak = Math.exp(-Math.pow((u - 0.65) / 0.06, 2));
       const eqShimmer = eqT * (0.58 + 0.42 * eqPeak);
 
       // Core breathing pulse: heightened at Act 1 birth, Act 3 equilibrium resonance, and fold-back
-      const birthPulse = Math.exp(-Math.pow((u - 0.055) / 0.08, 2));
-      const foldPulse = Math.exp(-Math.pow((u - 0.96) / 0.075, 2));
-      const proofPulse = Math.exp(-Math.pow((u - 0.71) / 0.06, 2)) * 0.8;
+      const birthPulse = Math.exp(-Math.pow((u - 0.05) / 0.07, 2));
+      const foldPulse = Math.exp(-Math.pow((u - 0.955) / 0.06, 2));
+      const proofPulse = Math.exp(-Math.pow((u - 0.64) / 0.06, 2)) * 0.8;
       const idleBreath = 0.2 + 0.11 * Math.sin(u * Math.PI * 2);
       const corePulse = clamp(idleBreath + birthPulse * 0.7 + foldPulse * 0.68 + proofPulse, 0, 1.2);
 
@@ -555,9 +569,9 @@ export function VaultOrbitCanvas({ className = '' }: { className?: string }) {
       // --- A. 3 Delicate Smoked-Glass Orbital Bands with Gliding Specular Highlights ---
       for (let rIdx = 0; rIdx < SMOKED_RINGS.length; rIdx++) {
         const spec = SMOKED_RINGS[rIdx];
-        const radius = stageSize * spec.radiusFrac;
-        const precessY = ambientTime * spec.spinSpeed + rIdx * 0.9;
-        const glintAngle = (ambientTime * spec.glintSpeed + spec.glintPhase) % (Math.PI * 2);
+        const radius = stageSize * spec.radiusFrac * ASSEMBLY_SCALE;
+        const precessY = rIdx * 0.9 + Math.sin(loopPhase + rIdx * 1.3) * spec.spinSpeed * 3.2;
+        const glintAngle = spec.glintPhase + loopPhase * Math.sign(spec.glintSpeed);
         const segCount = spec.segments;
         const stepAngle = (Math.PI * 2) / segCount;
         const isEq = Boolean(spec.isEquilibrium);
@@ -648,7 +662,7 @@ export function VaultOrbitCanvas({ className = '' }: { className?: string }) {
           }
 
           // 3. In Act 3, add a luminous additive emerald resonance bloom along the equilibrium ring
-          if (isEq && emMix > 0.04) {
+          if (isEq && emMix > 0.0005) {
             const eqGlowAlpha = emMix * (0.14 + depthCurve * 0.36);
             const eqGlowSeg: DrawableSegment = {
               x0: prevProj.sx,
@@ -672,10 +686,10 @@ export function VaultOrbitCanvas({ className = '' }: { className?: string }) {
       }
 
       // --- B. Luminous Emerald Narrative Arcs (1 -> 3 identical 120° arcs -> Equilibrium -> Fold) ---
-      if (activeArcVisibility > 0.005) {
-        const meridianR = stageSize * 0.325;
-        const batchR = stageSize * 0.362;
-        const eqR = stageSize * 0.398;
+      if (leadVisibility > 0.0005) {
+        const meridianR = stageSize * 0.325 * ASSEMBLY_SCALE;
+        const batchR = stageSize * 0.362 * ASSEMBLY_SCALE;
+        const eqR = stageSize * 0.398 * ASSEMBLY_SCALE;
 
         // Smooth radius morph: core -> tilted meridian -> 3-way orbit -> flat equilibrium -> core
         const rAct12 = lerp(coreR * 0.88, lerp(meridianR, batchR, splitT), emergeT);
@@ -687,7 +701,7 @@ export function VaultOrbitCanvas({ className = '' }: { className?: string }) {
         const baseTiltZ = lerp(0.32, 0.16, splitT);
         const arcTiltX = lerp(baseTiltX, 0, eqT);
         const arcTiltZ = lerp(baseTiltZ, 0, eqT);
-        const arcPrecess = (prefersReducedMotion ? 0.35 : u * 0.42) * (1 - eqT);
+        const arcPrecess = (prefersReducedMotion ? 0.1 : Math.sin(loopPhase) * 0.16) * (1 - eqT);
 
         // Continuous forward orbital sweep across the 10s cycle (2 full revolutions)
         const baseOrbitAngle = u * Math.PI * 4.0 + 0.42;
@@ -697,17 +711,29 @@ export function VaultOrbitCanvas({ className = '' }: { className?: string }) {
         const tailSteps = 34;
 
         const arcCount = 3;
-        const siblingGain = smoothstep(0.01, 0.32, splitT);
+        // While coincident the three ribbons overlap additively; share the brightness so the
+        // single pulse keeps constant luminance as its two siblings fade in on top of it.
+        const overlapShare = 1 / (1 + 2 * siblingGain * (1 - splitT));
+        // k = 0 stays on the shared orbit; k = 1, 2 glide onto their own inclined orbits
+        const siblingOrbitSign = [0, 1, -1];
+        const siblingRadiusMul = [1, 1.07, 0.93];
 
         for (let k = 0; k < arcCount; k++) {
           const phaseOffset = k * ((Math.PI * 2) / 3) * splitT;
           const headAngle = baseOrbitAngle + phaseOffset;
           const arcGain = k === 0 ? 1 : siblingGain;
-          const arcAlphaMaster = activeArcVisibility * arcGain;
+          const arcAlphaMaster = leadVisibility * arcGain * overlapShare;
+          if (arcAlphaMaster <= 0.0005) continue;
+
+          // Inclination + radius interpolate from the shared meridian origin (splitT = 0)
+          const spread = splitT * (1 - eqT);
+          const kTiltX = arcTiltX + siblingOrbitSign[k] * 0.3 * spread;
+          const kTiltZ = arcTiltZ - siblingOrbitSign[k] * 0.34 * spread;
+          const kRadius = arcRadius * lerp(1, siblingRadiusMul[k], spread);
           if (arcAlphaMaster <= 0.005) continue;
 
           let prevP = projectPoint(
-            sampleOrbitPoint(arcRadius, headAngle - tailSpan, arcTiltX, arcTiltZ, arcPrecess),
+            sampleOrbitPoint(kRadius, headAngle - tailSpan, kTiltX, kTiltZ, arcPrecess),
             camPitch,
             camYaw,
             focalLength,
@@ -719,7 +745,7 @@ export function VaultOrbitCanvas({ className = '' }: { className?: string }) {
             const frac = tStep / tailSteps; // 0 = fine tail tip, 1 = luminous head
             const a = headAngle - tailSpan * (1 - frac);
             const currP = projectPoint(
-              sampleOrbitPoint(arcRadius, a, arcTiltX, arcTiltZ, arcPrecess),
+              sampleOrbitPoint(kRadius, a, kTiltX, kTiltZ, arcPrecess),
               camPitch,
               camYaw,
               focalLength,
@@ -730,8 +756,8 @@ export function VaultOrbitCanvas({ className = '' }: { className?: string }) {
             const zMid = (prevP.z + currP.z) * 0.5;
             const depthFactor =
               zMid < 0
-                ? clamp((zMid / Math.max(arcRadius, 1) + 1) * 0.5, 0.14, 0.55)
-                : clamp((zMid / Math.max(arcRadius, 1) + 1) * 0.5, 0.48, 1);
+                ? clamp((zMid / Math.max(kRadius, 1) + 1) * 0.5, 0.14, 0.55)
+                : clamp((zMid / Math.max(kRadius, 1) + 1) * 0.5, 0.48, 1);
 
             const tailCurve = Math.pow(frac, 1.45);
 
@@ -776,10 +802,10 @@ export function VaultOrbitCanvas({ className = '' }: { className?: string }) {
 
             if (zMid < 0) {
               backSegs.push(auraSeg, ribbonSeg);
-              if (filamentAlpha > 0.05) backSegs.push(filamentSeg);
+              backSegs.push(filamentSeg);
             } else {
               frontSegs.push(auraSeg, ribbonSeg);
-              if (filamentAlpha > 0.05) frontSegs.push(filamentSeg);
+              frontSegs.push(filamentSeg);
             }
 
             prevP = currP;
@@ -788,9 +814,9 @@ export function VaultOrbitCanvas({ className = '' }: { className?: string }) {
           // Brighter luminous comet head + soft emerald halo (depth-sorted)
           const headDepthFactor =
             prevP.z < 0
-              ? clamp((prevP.z / Math.max(arcRadius, 1) + 1) * 0.5, 0.2, 0.6)
-              : clamp((prevP.z / Math.max(arcRadius, 1) + 1) * 0.5, 0.55, 1);
-          const glowRadius = stageSize * (0.048 + eqT * 0.008) * prevP.scale;
+              ? clamp((prevP.z / Math.max(kRadius, 1) + 1) * 0.5, 0.2, 0.6)
+              : clamp((prevP.z / Math.max(kRadius, 1) + 1) * 0.5, 0.55, 1);
+          const glowRadius = stageSize * (0.048 + eqT * 0.008) * ASSEMBLY_SCALE * prevP.scale;
           const headGlow: DrawableGlow = {
             sx: prevP.sx,
             sy: prevP.sy,
@@ -818,8 +844,8 @@ export function VaultOrbitCanvas({ className = '' }: { className?: string }) {
 
       // --- C. Act 3 Crisp Expanding Emerald Harmonic Wave ---
       if (waveAlpha > 0.004) {
-        const eqR = stageSize * 0.398;
-        const waveR = lerp(eqR, stageSize * 0.486, waveProgress);
+        const eqR = stageSize * 0.398 * ASSEMBLY_SCALE;
+        const waveR = lerp(eqR, stageSize * 0.486 * ASSEMBLY_SCALE, waveProgress);
         const waveSegs = 112;
         const stepA = (Math.PI * 2) / waveSegs;
 
