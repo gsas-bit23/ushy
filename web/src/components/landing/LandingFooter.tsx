@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, ArrowUpRight, Info } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Lock } from 'lucide-react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import Link from 'next/link';
 import { useRef } from 'react';
@@ -107,17 +107,20 @@ export function LandingFooter() {
               </motion.div>
             </div>
 
-            {/* Honest public-metadata disclosure right inside the CTA band */}
-            <div className="mx-auto mt-10 max-w-2xl rounded-2xl border border-white/12 bg-[#09090B]/65 px-5 py-4 text-left backdrop-blur-md sm:text-center">
-              <p className="inline-flex items-start gap-2 text-xs leading-relaxed text-white/75 sm:items-center">
-                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#10B981] sm:mt-0" />
-                <span>
-                  <strong className="font-semibold text-white">Honest privacy boundary:</strong> Wallet addresses,
-                  transaction timestamps, and decoy participant addresses remain public on-chain. Transfer amounts,
-                  balance proof results, and claim link secrets stay hidden.
-                </span>
-              </p>
-            </div>
+            {/* Positive privacy note with a link to the full on-chain breakdown */}
+            <p className="mx-auto mt-9 flex max-w-2xl flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 text-xs leading-relaxed text-white/65 sm:text-[13px]">
+              <span className="inline-flex items-center gap-2">
+                <Lock className="h-3.5 w-3.5 shrink-0 text-[#10B981]" aria-hidden="true" />
+                <span>Powered by Zama FHE · Transfer amounts, balances, proof results, and claim secrets stay encrypted on-chain.</span>
+              </span>
+              <Link
+                href="/leak-check"
+                className="group inline-flex items-center gap-1 font-medium text-white/85 underline-offset-4 transition-colors hover:text-white hover:underline"
+              >
+                <span>See what hits the chain</span>
+                <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
+              </Link>
+            </p>
           </motion.div>
         </div>
       </div>
