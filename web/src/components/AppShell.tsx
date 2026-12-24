@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { LivePulseDot } from './LivePulseDot';
+import { UshyLogo } from './UshyLogo';
 import { PageTransition } from './PageTransition';
 import { WalletButton } from './WalletButton';
 
@@ -35,33 +36,6 @@ function isLinkActive(pathname: string, href: string): boolean {
   if (href === '/pocket') return pathname === '/pocket';
   if (href === '/send') return pathname.startsWith('/send') || pathname.startsWith('/claim');
   return pathname.startsWith(href);
-}
-
-function UshyMark({ darkSurface }: { darkSurface: boolean }) {
-  return (
-    <motion.span
-      whileHover={{ scale: 1.05 }}
-      whileTap={{ scale: 0.94 }}
-      transition={NAV_PILL_SPRING}
-      className={`relative flex h-8 w-8 items-center justify-center rounded-[11px] transition-colors duration-300 ${
-        darkSurface
-          ? 'bg-white/[0.08] ring-1 ring-white/15'
-          : 'bg-obsidian ring-1 ring-black/10'
-      }`}
-      aria-hidden="true"
-    >
-      <svg viewBox="0 0 32 32" className="h-5 w-5" fill="none">
-        <path
-          d="M10.5 10.5V17.25C10.5 20.4256 12.9624 23 16 23C19.0376 23 21.5 20.4256 21.5 17.25V10.5"
-          stroke="#F5F6F4"
-          strokeWidth="3.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <circle cx="22.5" cy="9.5" r="2.5" fill="#10B981" />
-      </svg>
-    </motion.span>
-  );
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -135,7 +109,15 @@ export function AppShell({ children }: { children: ReactNode }) {
           {/* Left: Brand mark + Nav */}
           <div className="flex items-center gap-7">
             <Link href="/" className="group flex items-center gap-2.5">
-              <UshyMark darkSurface={darkHeader} />
+              <motion.span
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.94 }}
+                transition={NAV_PILL_SPRING}
+                className="relative flex h-8 w-8 items-center justify-center"
+                aria-hidden="true"
+              >
+                <UshyLogo size={32} variant={darkHeader ? 'dark' : 'light'} className="h-8 w-8 rounded-[9px]" />
+              </motion.span>
               <span
                 className={`text-[17px] font-semibold tracking-[-0.03em] transition-colors ${
                   darkHeader ? 'text-[#F5F6F4]' : 'text-ink'
@@ -229,7 +211,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <>
                 <Link
                   href="/docs"
-                  className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition-colors md:hidden ${
+                  className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors md:hidden ${
                     pathname.startsWith('/docs')
                       ? 'border-ink/20 bg-surface-muted text-ink'
                       : 'border-border-soft bg-surface text-ink-muted hover:text-ink'
@@ -238,6 +220,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   title="Guide"
                 >
                   <BookOpen className="h-4 w-4" />
+                  <span>Guide</span>
                 </Link>
                 <WalletButton />
               </>

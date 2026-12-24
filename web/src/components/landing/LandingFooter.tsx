@@ -3,6 +3,7 @@
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { motion } from 'motion/react';
 import Link from 'next/link';
+import { UshyLogo } from '@/components/UshyLogo';
 import { BNB_FAUCET_URL, BSCSCAN_TESTNET_URL } from '@/lib/config';
 import {
   GITHUB_REPO_URL,
@@ -77,18 +78,7 @@ export function LandingFooter() {
           {/* Brand */}
           <div className="space-y-4">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-[11px] bg-white/[0.08] ring-1 ring-white/15">
-                <svg viewBox="0 0 32 32" className="h-5 w-5" fill="none" aria-hidden="true">
-                  <path
-                    d="M10.5 10.5V17.25C10.5 20.4256 12.9624 23 16 23C19.0376 23 21.5 20.4256 21.5 17.25V10.5"
-                    stroke="#F5F6F4"
-                    strokeWidth="3.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <circle cx="22.5" cy="9.5" r="2.5" fill="#10B981" />
-                </svg>
-              </span>
+              <UshyLogo size={32} variant="dark" className="h-8 w-8 rounded-[9px]" />
               <span className="text-base font-semibold tracking-[-0.03em] text-[#F5F6F4]">Ushy</span>
             </div>
             <p className="max-w-xs text-xs leading-relaxed text-[#8A918E]">
@@ -225,7 +215,7 @@ export function LandingFooter() {
         className="pointer-events-none select-none overflow-hidden px-4 pt-4 text-center"
       >
         <span
-          className="block font-semibold tracking-[-0.06em] text-white/[0.06]"
+          className="block font-semibold tracking-[-0.06em] text-white/[0.15]"
           style={{
             fontSize: 'clamp(6rem, 25vw, 22rem)',
             lineHeight: 0.78,
