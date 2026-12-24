@@ -10,7 +10,9 @@
     "test": "hardhat test",
     "clean": "hardhat clean",
     "deploy:local": "hardhat run scripts/deploy.ts",
-    "deploy:bscTestnet": "hardhat run scripts/deploy.ts --network bscTestnet"
+    "deploy:bscTestnet": "hardhat run scripts/deploy.ts --network bscTestnet",
+    "bench:local": "hardhat run scripts/benchmark.ts",
+    "bench:testnet": "hardhat run scripts/benchmark.ts --network bscTestnet"
   },
   "dependencies": {
     "@fhevm/solidity": "0.14.9",

@@ -1,7 +1,7 @@
 'use client';
 
-import { AlertTriangle, CheckCircle2, Eye, Search, ShieldCheck } from 'lucide-react';
-import { useCallback, useMemo, useState } from 'react';
+import { AlertTriangle, BarChart3, CheckCircle2, Eye, Search, ShieldCheck } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { decodeEventLog, isHex, type Hex } from 'viem';
 import { usePublicClient } from 'wagmi';
 import { StatusBanner } from '@/components/StatusBanner';
@@ -81,6 +81,76 @@ interface InspectedLog {
   hasPlaintextAmountField: boolean;
 }
 
+interface BenchmarkTxRow {
+  scenario: string;
+  step: string;
+  gasUsed: number;
+  calldataBytes: number;
+  logCount: number;
+  rawLogBytes: number;
+  exposure: {
+    plaintextAmountLeaked: boolean;
+    secretOrKeyLeaked: boolean;
+    secretOrKeyInInput: boolean;
+    secretOrKeyInLogs: boolean;
+  };
+}
+
+interface BenchmarkPayload {
+  metadata: {
+    label: string;
+    mode: 'local-mock' | 'bsc-testnet';
+    chainId: number;
+    generatedAt: string;
+    timingNote: string;
+  };
+  deployments: Array<{
+    contract: string;
+    gasUsed: number;
+    includedOnTestnetDeploy: boolean;
+  }>;
+  transactions: BenchmarkTxRow[];
+  sideChannelChecks: {
+    proveBalance: {
+      controlledSameRungComparison: {
+        rung: number;
+        coldTrueGas: number;
+        coldFalseGas: number;
+        coldDeltaTrueMinusFalse: number;
+        warmTrueGas: number;
+        warmFalseGas: number;
+        warmDeltaTrueMinusFalse: number;
+        identicalLogCount: boolean;
+        identicalRawLogBytes: boolean;
+        identicalCalldataBytes: boolean;
+        identicalEventTopicsShape: boolean;
+        distinctBlindedHandles: boolean;
+      } | null;
+      observableOnBscScan: string;
+    };
+    decoyIndistinguishability: {
+      legCount: number;
+      privateSentLogCount: number;
+      confidentialTransferLogCount: number;
+      allPrivateSentSignaturesIdentical: boolean;
+      allPrivateSentDataLengthsIdentical: boolean;
+      allTokenTransferSignaturesIdentical: boolean;
+      allTokenTransferDataLengthsIdentical: boolean;
+      allStoredReceiptHandlesDistinct: boolean;
+      honestNote: string;
+    };
+  };
+  summary: {
+    baselineErc20GasUsed: number;
+    sendPrivateGasUsed: number;
+    sendPrivateGasRatioVsErc20: number;
+    sendWithDecoysGasUsed: number;
+    sendWithDecoysGasRatioVsErc20: number;
+    confidentialTxsWithPlaintextAmountLeak: number;
+    baselineTxsWithPlaintextAmountLeak: number;
+  };
+}
+
 export default function LeakCheckPage() {
   const publicClient = usePublicClient({ chainId: BSC_TESTNET_CHAIN_ID });
   const deployedLive = Boolean(POCKET_ROUTER_ADDRESS || BALANCE_PROOF_DESK_ADDRESS);
@@ -89,6 +159,45 @@ export default function LeakCheckPage() {
   const [inspecting, setInspecting] = useState(false);
   const [inspectError, setInspectError] = useState<string | null>(null);
   const [inspectedLogs, setInspectedLogs] = useState<InspectedLog[] | null>(null);
+
+  const [benchmark, setBenchmark] = useState<BenchmarkPayload | null>(null);
+  const [benchmarkSource, setBenchmarkSource] = useState<'bsc-testnet' | 'local-mock' | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    async function loadBenchmark() {
+      try {
+        const liveRes = await fetch('/benchmarks/latest-bsc-testnet.json', { cache: 'no-store' });
+        if (liveRes.ok) {
+          const data = (await liveRes.json()) as BenchmarkPayload;
+          if (active && data?.metadata?.mode === 'bsc-testnet') {
+            setBenchmark(data);
+            setBenchmarkSource('bsc-testnet');
+            return;
+          }
+        }
+      } catch {
+        // Fall through to local mock baseline
+      }
+
+      try {
+        const localRes = await fetch('/benchmarks/latest-local-mock.json', { cache: 'no-store' });
+        if (localRes.ok) {
+          const data = (await localRes.json()) as BenchmarkPayload;
+          if (active) {
+            setBenchmark(data);
+            setBenchmarkSource('local-mock');
+          }
+        }
+      } catch {
+        // Benchmark file unavailable
+      }
+    }
+    void loadBenchmark();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const erc20Events = useMemo(() => extractEventSchemas('Standard ERC-20', ERC20_ABI), []);
   const ushyEvents = useMemo(
@@ -263,6 +372,185 @@ export default function LeakCheckPage() {
           </div>
         </div>
       </section>
+
+      {/* Measured Gas, Calldata, Log Bytes & Side-Channel Benchmark Results */}
+      {benchmark && (
+        <section className="space-y-4 rounded-3xl border border-border-soft bg-surface p-6 shadow-xs">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <BarChart3 className="mt-0.5 h-4 w-4 shrink-0 text-sage" />
+              <div>
+                <h2 className="text-base font-semibold text-ink">Measured Gas, Footprint &amp; Exposure Audit</h2>
+                <p className="text-xs text-ink-muted">
+                  Exact figures computed from mined transaction inputs and receipt logs — zero synthetic privacy scores.
+                </p>
+              </div>
+            </div>
+            <span
+              className={`inline-flex items-center rounded-full px-3 py-1 text-[11px] font-medium ${
+                benchmarkSource === 'bsc-testnet'
+                  ? 'bg-sage-soft text-sage-dark'
+                  : 'bg-amber-soft text-amber-ink'
+              }`}
+            >
+              {benchmarkSource === 'bsc-testnet'
+                ? 'Live BSC Testnet (chain 97)'
+                : 'Local mock baseline — live BSC Testnet run pending deploy'}
+            </span>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-2xl border border-border-soft bg-canvas p-3.5">
+              <p className="text-[11px] font-medium text-ink-muted">Private Send vs Public ERC-20</p>
+              <p className="mt-1 font-mono text-sm font-semibold text-ink">
+                {benchmark.summary.sendPrivateGasUsed.toLocaleString('en-US')} gas
+              </p>
+              <p className="mt-0.5 text-[11px] text-ink-muted">
+                {benchmark.summary.sendPrivateGasRatioVsErc20}x baseline (
+                {benchmark.summary.baselineErc20GasUsed.toLocaleString('en-US')} gas)
+              </p>
+            </div>
+            <div className="rounded-2xl border border-border-soft bg-canvas p-3.5">
+              <p className="text-[11px] font-medium text-ink-muted">3-Leg Decoy Send</p>
+              <p className="mt-1 font-mono text-sm font-semibold text-ink">
+                {benchmark.summary.sendWithDecoysGasUsed.toLocaleString('en-US')} gas
+              </p>
+              <p className="mt-0.5 text-[11px] text-ink-muted">
+                {benchmark.summary.sendWithDecoysGasRatioVsErc20}x baseline (3 identical-shape legs)
+              </p>
+            </div>
+            <div className="rounded-2xl border border-border-soft bg-canvas p-3.5">
+              <p className="text-[11px] font-medium text-ink-muted">Plaintext Amount Leaks Found</p>
+              <p className="mt-1 font-mono text-sm font-semibold text-sage-dark">
+                {benchmark.summary.confidentialTxsWithPlaintextAmountLeak} on Ushy txs
+              </p>
+              <p className="mt-0.5 text-[11px] text-ink-muted">
+                vs {benchmark.summary.baselineTxsWithPlaintextAmountLeak} on public ERC-20 baseline
+              </p>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto rounded-2xl border border-border-soft">
+            <table className="w-full min-w-[680px] border-collapse text-left text-xs">
+              <thead className="bg-canvas text-[11px] text-ink-muted">
+                <tr>
+                  <th className="px-3.5 py-2.5 font-medium">Operation</th>
+                  <th className="px-3 py-2.5 text-right font-medium">Gas Used</th>
+                  <th className="px-3 py-2.5 text-right font-medium">Calldata (B)</th>
+                  <th className="px-3 py-2.5 text-right font-medium">Logs / Bytes</th>
+                  <th className="px-3 py-2.5 text-center font-medium">Amount Leak</th>
+                  <th className="px-3 py-2.5 text-center font-medium">Secret / Key</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border-soft bg-surface font-mono text-[11px]">
+                {benchmark.transactions
+                  .filter((row) => !row.step.includes('controlled') && !row.step.includes('#2') && !row.step.includes('#3'))
+                  .map((row) => {
+                    const secretLabel = row.exposure.secretOrKeyLeaked
+                      ? row.exposure.secretOrKeyInLogs
+                        ? 'YES (logs)'
+                        : 'Input only'
+                      : 'None';
+                    return (
+                      <tr key={row.step}>
+                        <td className="px-3.5 py-2 font-sans font-medium text-ink">{row.step}</td>
+                        <td className="px-3 py-2 text-right text-ink">{row.gasUsed.toLocaleString('en-US')}</td>
+                        <td className="px-3 py-2 text-right text-ink-muted">
+                          {row.calldataBytes.toLocaleString('en-US')}
+                        </td>
+                        <td className="px-3 py-2 text-right text-ink-muted">
+                          {row.logCount} / {row.rawLogBytes.toLocaleString('en-US')} B
+                        </td>
+                        <td className="px-3 py-2 text-center">
+                          <span
+                            className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${
+                              row.exposure.plaintextAmountLeaked
+                                ? 'bg-amber-soft text-amber-ink'
+                                : 'bg-sage-soft text-sage-dark'
+                            }`}
+                          >
+                            {row.exposure.plaintextAmountLeaked ? 'YES' : 'NO'}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2 text-center text-ink-muted">{secretLabel}</td>
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="grid gap-3 lg:grid-cols-2">
+            <div className="rounded-2xl border border-border-soft bg-canvas p-4 text-xs">
+              <p className="font-semibold text-ink">Side-Channel Check: Balance Proof (True vs False)</p>
+              {benchmark.sideChannelChecks.proveBalance.controlledSameRungComparison ? (
+                <div className="mt-2 space-y-1 text-ink-muted">
+                  <p>
+                    Controlled same-rung (rung{' '}
+                    {benchmark.sideChannelChecks.proveBalance.controlledSameRungComparison.rung}): identical log count (
+                    {String(benchmark.sideChannelChecks.proveBalance.controlledSameRungComparison.identicalLogCount)}),
+                    identical raw log bytes (
+                    {String(benchmark.sideChannelChecks.proveBalance.controlledSameRungComparison.identicalRawLogBytes)}
+                    ), identical calldata bytes (
+                    {String(
+                      benchmark.sideChannelChecks.proveBalance.controlledSameRungComparison.identicalCalldataBytes,
+                    )}
+                    ), distinct blinded handles (
+                    {String(
+                      benchmark.sideChannelChecks.proveBalance.controlledSameRungComparison.distinctBlindedHandles,
+                    )}
+                    ).
+                  </p>
+                  <p className="font-mono text-[11px] text-ink">
+                    Mock gas delta (true − false): cold{' '}
+                    {benchmark.sideChannelChecks.proveBalance.controlledSameRungComparison.coldDeltaTrueMinusFalse.toLocaleString(
+                      'en-US',
+                    )}{' '}
+                    gas, warm{' '}
+                    {benchmark.sideChannelChecks.proveBalance.controlledSameRungComparison.warmDeltaTrueMinusFalse.toLocaleString(
+                      'en-US',
+                    )}{' '}
+                    gas
+                  </p>
+                </div>
+              ) : null}
+              <p className="mt-2 leading-relaxed text-ink-muted">
+                {benchmark.sideChannelChecks.proveBalance.observableOnBscScan}
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-border-soft bg-canvas p-4 text-xs">
+              <p className="font-semibold text-ink">Side-Channel Check: 3-Leg Decoy Indistinguishability</p>
+              <p className="mt-2 text-ink-muted">
+                {benchmark.sideChannelChecks.decoyIndistinguishability.privateSentLogCount} PrivateSent logs &amp;{' '}
+                {benchmark.sideChannelChecks.decoyIndistinguishability.confidentialTransferLogCount}{' '}
+                ConfidentialTransfer logs — identical signatures:{' '}
+                <span className="font-mono text-ink">
+                  {String(
+                    benchmark.sideChannelChecks.decoyIndistinguishability.allPrivateSentSignaturesIdentical &&
+                      benchmark.sideChannelChecks.decoyIndistinguishability.allTokenTransferSignaturesIdentical,
+                  )}
+                </span>
+                , identical data lengths:{' '}
+                <span className="font-mono text-ink">
+                  {String(
+                    benchmark.sideChannelChecks.decoyIndistinguishability.allPrivateSentDataLengthsIdentical &&
+                      benchmark.sideChannelChecks.decoyIndistinguishability.allTokenTransferDataLengthsIdentical,
+                  )}
+                </span>
+                , distinct handles:{' '}
+                <span className="font-mono text-ink">
+                  {String(benchmark.sideChannelChecks.decoyIndistinguishability.allStoredReceiptHandlesDistinct)}
+                </span>
+                .
+              </p>
+              <p className="mt-2 leading-relaxed text-ink-muted">
+                {benchmark.sideChannelChecks.decoyIndistinguishability.honestNote}
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Live BSC Testnet tx inspector */}
       <section className="space-y-4 rounded-3xl border border-border-soft bg-surface p-6 shadow-xs">

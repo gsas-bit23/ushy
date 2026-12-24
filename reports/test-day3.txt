@@ -1,0 +1,68 @@
+
+> bnb-private-account@0.1.0 test
+> hardhat test
+
+No contracts to compile
+
+Running Solidity tests
+
+
+Running node:test tests
+
+  Accountant delegation & Event leak check
+    Accountant ACL delegation scoped to PocketRouter
+      ✔ allows delegated receipt decryption before expiry, blocks after expiry/revoke, never exposes cUSDC balance, and cannot spend (1998ms)
+    Event leak scanner
+      ✔ emits no cleartext amounts or claim secrets in any PocketRouter, BalanceProofDesk, or token event (863ms)
+
+  BalanceProofDesk
+    ✔ proves true and false including exact boundary equal, decryptable only by subject and verifier (360ms)
+    ✔ reverts NotGranted when balance handle is ungranted, uninitialized, or from a different token (307ms)
+    ✔ reverts NotGranted on stale handle after balance changes until re-granted (374ms)
+    ✔ rejects out-of-range ladder rung, zero verifier, and self-verification (192ms)
+    ✔ enforces 1-day per-(subject, verifier) cooldown and rolling 24h cap of 3 proofs per subject (285ms)
+    ✔ blinds every proof with a fresh ciphertext handle even for identical balance and rung (268ms)
+
+
+  [HCU Report — Zama v0.14 limits: global <= 20,000,000, maxDepth <= 5,000,000]
+    PocketRouter.sendPrivate               globalHCU=   586064   maxHCUDepth=   369000
+    PocketRouter.sendWithDecoys (3 legs)   globalHCU=  1758160   maxHCUDepth=   803000
+    PocketRouter.createClaimLink           globalHCU=   586064   maxHCUDepth=   369000
+    PocketRouter.claimFor                  globalHCU=   586032   maxHCUDepth=   369000
+    PocketRouter.reclaimExpired            globalHCU=   586032   maxHCUDepth=   369000
+    PocketRouter.createOpenClaimLink       globalHCU=   586032   maxHCUDepth=   369000
+    PocketRouter.claimOpenLink             globalHCU=   586032   maxHCUDepth=   369000
+    PocketRouter.reclaimExpiredOpenLink    globalHCU=   586032   maxHCUDepth=   369000
+    BalanceProofDesk.proveBalance          globalHCU=   179000   maxHCUDepth=   160000
+  HCU measurements (local mocked coprocessor)
+    ✔ measures global HCU and max HCU depth for all core PocketRouter and BalanceProofDesk operations (972ms)
+
+  PocketRouter — Open Bearer Claim Links
+    ✔ supports direct claim with ephemeral-key signature and creates decryptable receipt (366ms)
+    ✔ supports relayed gasless claim to a fresh zero-tBNB wallet (371ms)
+    ✔ blocks mempool front-runner and malicious relayer from swapping recipient (423ms)
+    ✔ rejects wrong ephemeral key, expired deadline, high-s malleable signature, and replay (390ms)
+    ✔ enforces open link expiry, blocks post-expiry claims, and allows sender-only single reclaim (375ms)
+    ✔ validates claimSigner, expiresAt TTL bounds, unknown link IDs, and zero recipient (282ms)
+
+  PocketRouter
+    Private send & receipts
+      ✔ transfers encrypted cUSDC, stores a persistent receipt, and restricts decryption to sender and recipient (327ms)
+      ✔ reverts when sender has not granted operator approval to PocketRouter (243ms)
+      ✔ records 0 in receipt when sender tries to send more than their balance (276ms)
+      ✔ rejects zero address and self-transfer (176ms)
+    Decoy send (sendWithDecoys)
+      ✔ delivers real amount to real recipient, 0 to decoys, with identical per-leg event shapes (506ms)
+      ✔ rejects duplicate recipients, zero address, or self in decoy list (305ms)
+    Claim links (direct, front-run defense, replay, expiry, reclaim, relayed)
+      ✔ creates a claim link and lets the recipient claim with secret + EIP-712 signature (365ms)
+      ✔ rejects wrong secret (263ms)
+      ✔ blocks attacker front-running with stolen secret + own signature AND blocks relayer recipient swap (333ms)
+      ✔ prevents replay via claimed flag and incrementing recipient nonce (425ms)
+      ✔ enforces link expiry and lets only sender reclaim after expiry (313ms)
+      ✔ supports relayed claimFor by a third party to a zero-balance fresh recipient (325ms)
+      ✔ rejects expired signature deadlines and malleable (high-s) ECDSA signatures (342ms)
+
+
+28 passing (28 nodejs)
+

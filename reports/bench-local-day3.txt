@@ -1,0 +1,87 @@
+=== Run 1: npm run bench:local ===
+
+> bnb-private-account@0.1.0 bench:local
+> hardhat run scripts/benchmark.ts
+
+
+
+=== LOCAL MOCK BASELINE (chain 31337) — not live BSC Testnet ===
+Written JSON: benchmarks/latest-local-mock.json
+Written MD:   benchmarks/latest-local-mock.md
+
+Step                                                           Gas  Calldata  Logs  RawLogB  AmtLeak  SecIn/Log
+--------------------------------------------------------------------------------------------------------
+MockERC20.transfer (baseline)                                51589        68     1      128  TRUE     N/N
+PocketRouter.sendPrivate                                   1286753       516    20     3456  FALSE    N/N
+PocketRouter.sendWithDecoys (3 legs)                       2876674       740    59    10592  FALSE    N/N
+PocketRouter.createClaimLink                               1149948       516    19     3296  FALSE    N/N
+PocketRouter.claimFor (relayed)                             923074       292    19     2848  FALSE    Y/N
+PocketRouter.reclaimExpired                                 674195        36    15     2240  FALSE    N/N
+PocketRouter.createOpenClaimLink                           1100426       516    18     3168  FALSE    N/N
+PocketRouter.claimOpenLink (relayed zero-tBNB)              916188       260    20     3008  FALSE    N/N
+PocketRouter.reclaimExpiredOpenLink                         672178        36    15     2240  FALSE    N/N
+BalanceProofDesk.proveBalance (true #1, rung 3)             688937        68     8     1280  FALSE    N/N
+BalanceProofDesk.proveBalance (false #1, rung 5)            566650        68     8     1280  FALSE    N/N
+BalanceProofDesk.proveBalance (true #2, rung 3)             581683        68     8     1280  FALSE    N/N
+BalanceProofDesk.proveBalance (false #2, rung 5)            526996        68     8     1280  FALSE    N/N
+BalanceProofDesk.proveBalance (true #3, rung 3)             569529        68     8     1280  FALSE    N/N
+BalanceProofDesk.proveBalance (false #3, rung 5)            544896        68     8     1280  FALSE    N/N
+BalanceProofDesk.proveBalance (controlled true, rung 3,     654737        68     8     1280  FALSE    N/N
+BalanceProofDesk.proveBalance (controlled false, rung 3     595046        68     8     1280  FALSE    N/N
+BalanceProofDesk.proveBalance (controlled true, rung 3,     586483        68     8     1280  FALSE    N/N
+BalanceProofDesk.proveBalance (controlled false, rung 3     526792        68     8     1280  FALSE    N/N
+ACL.delegateForUserDecryption (PocketRouter)                 55649       100     1      224  FALSE    N/N
+ACL.revokeDelegationForUserDecryption (PocketRouter)         37928        68     1      192  FALSE    N/N
+
+proveBalance controlled same-rung (rung 3) delta: cold=59691 gas, warm=59691 gas
+decoy indistinguishability all shapes identical: true
+accountant scoping: decryptedReceipt=true, blockedTokenBal=true, blockedAfterRevoke=true
+
+=== Run 2: npm run bench:local ===
+
+> bnb-private-account@0.1.0 bench:local
+> hardhat run scripts/benchmark.ts
+
+
+
+=== LOCAL MOCK BASELINE (chain 31337) — not live BSC Testnet ===
+Written JSON: benchmarks/latest-local-mock.json
+Written MD:   benchmarks/latest-local-mock.md
+
+Step                                                           Gas  Calldata  Logs  RawLogB  AmtLeak  SecIn/Log
+--------------------------------------------------------------------------------------------------------
+MockERC20.transfer (baseline)                                51589        68     1      128  TRUE     N/N
+PocketRouter.sendPrivate                                   1286753       516    20     3456  FALSE    N/N
+PocketRouter.sendWithDecoys (3 legs)                       2876674       740    59    10592  FALSE    N/N
+PocketRouter.createClaimLink                               1149960       516    19     3296  FALSE    N/N
+PocketRouter.claimFor (relayed)                             923074       292    19     2848  FALSE    Y/N
+PocketRouter.reclaimExpired                                 674195        36    15     2240  FALSE    N/N
+PocketRouter.createOpenClaimLink                           1100426       516    18     3168  FALSE    N/N
+PocketRouter.claimOpenLink (relayed zero-tBNB)              916176       260    20     3008  FALSE    N/N
+PocketRouter.reclaimExpiredOpenLink                         672178        36    15     2240  FALSE    N/N
+BalanceProofDesk.proveBalance (true #1, rung 3)             688937        68     8     1280  FALSE    N/N
+BalanceProofDesk.proveBalance (false #1, rung 5)            526850        68     8     1280  FALSE    N/N
+BalanceProofDesk.proveBalance (true #2, rung 3)             581683        68     8     1280  FALSE    N/N
+BalanceProofDesk.proveBalance (false #2, rung 5)            526996        68     8     1280  FALSE    N/N
+BalanceProofDesk.proveBalance (true #3, rung 3)             569529        68     8     1280  FALSE    N/N
+BalanceProofDesk.proveBalance (false #3, rung 5)            544896        68     8     1280  FALSE    N/N
+BalanceProofDesk.proveBalance (controlled true, rung 3,     654737        68     8     1280  FALSE    N/N
+BalanceProofDesk.proveBalance (controlled false, rung 3     595046        68     8     1280  FALSE    N/N
+BalanceProofDesk.proveBalance (controlled true, rung 3,     586483        68     8     1280  FALSE    N/N
+BalanceProofDesk.proveBalance (controlled false, rung 3     566592        68     8     1280  FALSE    N/N
+ACL.delegateForUserDecryption (PocketRouter)                 55649       100     1      224  FALSE    N/N
+ACL.revokeDelegationForUserDecryption (PocketRouter)         37928        68     1      192  FALSE    N/N
+
+proveBalance controlled same-rung (rung 3) delta: cold=59691 gas, warm=19891 gas
+decoy indistinguishability all shapes identical: true
+accountant scoping: decryptedReceipt=true, blockedTokenBal=true, blockedAfterRevoke=true
+
+=== Determinism Verification (Run 1 vs Run 2) ===
+Deployments identical: true
+Calldata/Logs/RawLogBytes/HCU/Exposure identical: true
+Decoy indistinguishability identical: true
+  PocketRouter.createClaimLink                             totalDelta=      12 execDelta=       0
+  PocketRouter.claimOpenLink (relayed zero-tBNB)           totalDelta=     -12 execDelta=       0
+  BalanceProofDesk.proveBalance (false #1, rung 5)         totalDelta=  -39800 execDelta=  -39800
+  BalanceProofDesk.proveBalance (controlled false, rung 3, warm) totalDelta=   39800 execDelta=   39800
+Non-proveBalance executionGas diffs: 0

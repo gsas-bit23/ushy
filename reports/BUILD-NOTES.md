@@ -91,3 +91,23 @@ Kept all existing Day 1 features (`sendPrivate`, `sendWithDecoys`, recipient-bou
 ### Frontend (`web/`)
 - `npx tsc --noEmit`: 0 errors.
 - `npm run build`: Production build succeeded cleanly (9/9 static routes generated: `/`, `/send`, `/claim`, `/prove`, `/leak-check`, `/docs`, `/_not-found`).
+
+
+---
+
+## 4. Day 3 Prep — Reproducible Benchmark Suite & BSC Testnet Pre-Flight
+
+Built strictly locally (`chainId 31337`); no testnet deploys, no remote pushes, and no secrets accessed.
+
+### Artifacts Added
+- `contracts/mocks/MockERC20.sol`: 6-decimal ERC-20 baseline for side-by-side public transfer comparisons locally (`USDCMock` `0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC` on chain 97).
+- `scripts/lib/exposureAudit.ts` & `scripts/benchmark.ts`: Deterministic exposure auditor inspecting actual mined `tx.input`, `from`/`to`, receipt `logs`, gas/intrinsic/execution breakdown, calldata & raw log bytes, mock HCU, timing, decoy per-leg shapes, and `BalanceProofDesk.proveBalance` side-channel checks.
+- `package.json`: Added `bench:local` (writes `benchmarks/latest-local-mock.{json,md}` only) and `bench:testnet` (pre-flight validated, writes `benchmarks/latest-bsc-testnet.{json,md}` only).
+- `docs/BENCHMARK.md`: Reproducible methodology, false-positive handling, local-mock vs pending chain 97 separation, and explicit list of unmeasured surfaces.
+- `docs/DEPLOY-CHECKLIST.md`: Day 3 BSC Testnet pre-flight checklist with real-gas-derived tBNB funding estimates (2.5x safety margin), placeholder env vars, deploy/Sourcify/benchmark/smoke-test commands, and post-deploy checklist (pending Mateen's approval).
+- `web/src/app/leak-check/page.tsx` + `web/public/benchmarks/latest-local-mock.json`: Loads `/benchmarks/latest-bsc-testnet.json` when present, otherwise displays the clearly labeled local-mock baseline with exact gas, calldata/log bytes, leak-scan, and side-channel findings (zero fake scores). `web/src/app/docs/page.tsx` untouched.
+
+### Day 3 Verification (`reports/bench-local-day3.txt`, `reports/test-day3.txt`)
+- `npm run bench:local` (two consecutive runs): 100% identical deployments (`PocketRouter`: `2,926,708` gas, `BalanceProofDesk`: `1,436,343` gas), `calldataBytes`, `logCount`, `rawLogBytes`, `globalHcu`, `depthHcu`, exposure booleans, decoy checks, and non-`proveBalance` `executionGas` (`0` diffs; `±12–36` total gas on proof-carrying calls from random zero-bytes in fresh ZK `inputProof`s; `±39,800` gas on local-mock `proveBalance` false runs traced to `CleartextDB.set` `SSTORE 0->1` vs `0->0`).
+- `npm test`: **28 passing (0 failing, 0 skipped)**.
+- `npx tsc --noEmit` (root & `web/`): 0 errors; `web` `npm run build`: 9/9 static routes generated.
