@@ -117,9 +117,9 @@ interface BenchmarkPayload {
         coldTrueGas: number;
         coldFalseGas: number;
         coldDeltaTrueMinusFalse: number;
-        warmTrueGas: number;
-        warmFalseGas: number;
-        warmDeltaTrueMinusFalse: number;
+        warmTrueGas: number | null;
+        warmFalseGas: number | null;
+        warmDeltaTrueMinusFalse: number | null;
         identicalLogCount: boolean;
         identicalRawLogBytes: boolean;
         identicalCalldataBytes: boolean;
@@ -444,7 +444,12 @@ export default function LeakCheckPage() {
               </thead>
               <tbody className="divide-y divide-border-soft bg-surface font-mono text-[11px]">
                 {benchmark.transactions
-                  .filter((row) => !row.step.includes('controlled') && !row.step.includes('#2') && !row.step.includes('#3'))
+                  .filter(
+                    (row) =>
+                      (benchmarkSource === 'bsc-testnet' || !row.step.includes('controlled')) &&
+                      !row.step.includes('#2') &&
+                      !row.step.includes('#3'),
+                  )
                   .map((row) => {
                     const secretLabel = row.exposure.secretOrKeyLeaked
                       ? row.exposure.secretOrKeyInLogs
@@ -502,15 +507,15 @@ export default function LeakCheckPage() {
                     ).
                   </p>
                   <p className="font-mono text-[11px] text-ink">
-                    Mock gas delta (true − false): cold{' '}
+                    {benchmarkSource === 'bsc-testnet' ? 'Live gas delta' : 'Mock gas delta'} (true − false): cold{' '}
                     {benchmark.sideChannelChecks.proveBalance.controlledSameRungComparison.coldDeltaTrueMinusFalse.toLocaleString(
                       'en-US',
                     )}{' '}
-                    gas, warm{' '}
-                    {benchmark.sideChannelChecks.proveBalance.controlledSameRungComparison.warmDeltaTrueMinusFalse.toLocaleString(
-                      'en-US',
-                    )}{' '}
                     gas
+                    {benchmark.sideChannelChecks.proveBalance.controlledSameRungComparison.warmDeltaTrueMinusFalse !==
+                    null
+                      ? `, warm ${benchmark.sideChannelChecks.proveBalance.controlledSameRungComparison.warmDeltaTrueMinusFalse.toLocaleString('en-US')} gas`
+                      : ''}
                   </p>
                 </div>
               ) : null}

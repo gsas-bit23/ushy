@@ -1,19 +1,31 @@
 import { execSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 
+import { bscTestnet as fhevmBscTestnet } from '@fhevm/sdk/chains';
+import {
+  createFhevmClient,
+  hasFhevmRuntimeConfig,
+  initFhevmRuntime,
+  setFhevmRuntimeConfig,
+} from '@fhevm/sdk/viem';
 import { network } from 'hardhat';
 import {
   type Abi,
   type Address,
   type Hex,
   type LocalAccount,
+  createWalletClient,
+  defineChain,
+  formatEther,
   formatUnits,
+  http,
   isAddress,
   keccak256,
   pad,
   parseAbi,
+  parseEther,
   stringToHex,
 } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
@@ -32,8 +44,30 @@ import {
 
 const DECIMALS = 6;
 const OPERATOR_FOREVER = 2 ** 48 - 1;
+const DEFAULT_BSC_TESTNET_RPC_URL = 'https://data-seed-prebsc-1-s1.bnbchain.org:8545';
 const DEFAULT_BSC_TESTNET_CUSDC: Address = '0xbD875FBC6048461f703691793049Da082CeF9e78';
 const DEFAULT_BSC_TESTNET_USDC: Address = '0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC';
+
+const LIVE_CONTROLLED_RUNG = 3; // $1,000 threshold rung
+const LIVE_SUBJECT_TRUE_AMOUNT = 1_500_000_000n; // 1,500.000000 cUSDC (>= $1,000 -> true)
+const LIVE_SUBJECT_FALSE_AMOUNT = 500_000_000n; // 500.000000 cUSDC (< $1,000 -> false)
+
+// Live chain 97 gas sizing constants (derived from measured local baseline + live coprocessor margin).
+const LIVE_SUBJECT_ESTIMATED_GAS = 1_700_000n; // ACL.allow (~150k) + proveBalance (~1.5M) + sweep (21k)
+const LIVE_SUBJECT_MARGIN_MULTIPLIER = 3n;
+const LIVE_MIN_FUNDING_GAS_PRICE = 100_000_000n; // 0.1 gwei floor
+const LIVE_DEFAULT_SUBJECT_CAP_WEI = parseEther('0.05'); // sensible auto-computed cap per subject
+const LIVE_MAX_ENV_SUBJECT_CAP_WEI = parseEther('1'); // safety guard against typo in BENCH_SUBJECT_TBNB
+const LIVE_ESTIMATED_DEPLOYER_GAS = 16_500_000n; // setup + scenarios 1-5 & 7 + mint/approve/2x wrap + optional proofCount warmup
+
+const BSC_TESTNET_VIEM_CHAIN = defineChain({
+  id: 97,
+  name: 'BNB Smart Chain Testnet',
+  nativeCurrency: { name: 'Test BNB', symbol: 'tBNB', decimals: 18 },
+  rpcUrls: {
+    default: { http: [DEFAULT_BSC_TESTNET_RPC_URL] },
+  },
+});
 
 // Distinctive 6-decimal amounts so plaintext leak scanning is meaningful and avoids tiny-integer false positives.
 const AMOUNTS = {
@@ -61,9 +95,18 @@ const ACL_ABI = parseAbi([
 
 const ERC20_MIN_ABI = parseAbi([
   'function transfer(address to, uint256 value) external returns (bool)',
+  'function approve(address spender, uint256 value) external returns (bool)',
+  'function mint(address to, uint256 amount) external',
   'function balanceOf(address account) external view returns (uint256)',
   'function decimals() external view returns (uint8)',
   'event Transfer(address indexed from, address indexed to, uint256 value)',
+]);
+
+const CUSDC_WRAPPER_ABI = parseAbi([
+  'function wrap(address to, uint256 amount) external returns (bytes32)',
+  'function confidentialBalanceOf(address account) external view returns (bytes32)',
+  'function isOperator(address holder, address spender) external view returns (bool)',
+  'function setOperator(address operator, uint48 until) external',
 ]);
 
 const ERC7984_EVENTS_ABI = parseAbi([
@@ -135,12 +178,19 @@ interface ProveBalanceSideChannelReport {
   } | null;
   controlledSameRungComparison: {
     rung: number;
+    subjectTrueAddress: Address;
+    subjectFalseAddress: Address;
+    subjectTrueVerifiedBalance: string;
+    subjectFalseVerifiedBalance: string;
     coldTrueGas: number;
     coldFalseGas: number;
     coldDeltaTrueMinusFalse: number;
-    warmTrueGas: number;
-    warmFalseGas: number;
-    warmDeltaTrueMinusFalse: number;
+    coldTrueExecutionGas: number;
+    coldFalseExecutionGas: number;
+    coldExecutionDeltaTrueMinusFalse: number;
+    warmTrueGas: number | null;
+    warmFalseGas: number | null;
+    warmDeltaTrueMinusFalse: number | null;
     identicalLogCount: boolean;
     identicalRawLogBytes: boolean;
     identicalCalldataBytes: boolean;
@@ -190,6 +240,8 @@ interface BenchmarkReport {
     };
     packages: Record<string, string>;
     timingNote: string;
+    liveGasPriceWei: string | null;
+    liveGasPriceGwei: string | null;
     contracts: Record<string, Address>;
   };
   deployments: DeploymentGasRecord[];
@@ -198,6 +250,14 @@ interface BenchmarkReport {
     proveBalance: ProveBalanceSideChannelReport;
     decoyIndistinguishability: DecoyIndistinguishabilityReport;
   };
+  openClaimZeroTbnbCheck: {
+    recipientAddress: Address;
+    nativeBalanceBeforeWei: string;
+    nativeBalanceAfterWei: string;
+    decryptedReceiptAmount: string;
+    decryptedTokenBalanceAmount: string;
+    passed: boolean;
+  };
   accountantScopingCheck: {
     decryptedReceiptBeforeRevoke: boolean;
     blockedOnTokenBalanceHandle: boolean;
@@ -205,6 +265,9 @@ interface BenchmarkReport {
   };
   summary: {
     totalBenchmarkTransactions: number;
+    totalGasUsed: number;
+    totalCostWei: string;
+    totalCostTbnb: string;
     baselineErc20GasUsed: number;
     sendPrivateGasUsed: number;
     sendPrivateGasRatioVsErc20: number;
@@ -271,15 +334,70 @@ function formatNum(n: number | 'n/a on live rpc'): string {
   return typeof n === 'number' ? n.toLocaleString('en-US') : n;
 }
 
+function generateZeroByteFreeAddress(): Address {
+  while (true) {
+    const addr = privateKeyToAccount(generatePrivateKey()).address;
+    const hexBody = addr.slice(2).toLowerCase();
+    let hasZeroByte = false;
+    for (let i = 0; i < hexBody.length; i += 2) {
+      if (hexBody[i] === '0' && hexBody[i + 1] === '0') {
+        hasZeroByte = true;
+        break;
+      }
+    }
+    if (!hasZeroByte) return addr;
+  }
+}
+
+function loadManifestAddresses(): { pocketRouter?: string; balanceProofDesk?: string; cUsdc?: string } {
+  const manifestPath = resolve('deployments/bscTestnet.json');
+  if (!existsSync(manifestPath)) return {};
+  try {
+    const parsed = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
+      contracts?: {
+        PocketRouter?: { address?: string };
+        BalanceProofDesk?: { address?: string };
+        cUSDCMock?: { address?: string };
+      };
+    };
+    return {
+      pocketRouter: parsed.contracts?.PocketRouter?.address,
+      balanceProofDesk: parsed.contracts?.BalanceProofDesk?.address,
+      cUsdc: parsed.contracts?.cUSDCMock?.address,
+    };
+  } catch {
+    return {};
+  }
+}
+
+function createSubjectWalletClient(account: LocalAccount, rpcUrl: string) {
+  return createWalletClient({
+    account,
+    chain: BSC_TESTNET_VIEM_CHAIN,
+    transport: http(rpcUrl),
+  });
+}
+
 function renderMarkdown(report: BenchmarkReport): string {
   const lines: string[] = [];
-  const { metadata, deployments, transactions, sideChannelChecks, accountantScopingCheck, summary } = report;
+  const {
+    metadata,
+    deployments,
+    transactions,
+    sideChannelChecks,
+    openClaimZeroTbnbCheck,
+    accountantScopingCheck,
+    summary,
+  } = report;
 
   lines.push(`# Ushy Benchmark & BscScan Exposure Report — ${metadata.label}`);
   lines.push('');
   lines.push(`> **Mode:** \`${metadata.mode}\` | **Chain ID:** \`${metadata.chainId}\` | **Network:** \`${metadata.network}\``);
   lines.push(`> **Generated:** \`${metadata.generatedAt}\` | **Git commit:** \`${metadata.gitCommit.slice(0, 12)}\``);
   lines.push(`> **Compiler:** Solidity \`${metadata.compiler.solidity}\` (optimizer \`${metadata.compiler.optimizerEnabled}\`, runs \`${metadata.compiler.optimizerRuns}\`, EVM \`${metadata.compiler.evmVersion}\`)`);
+  if (metadata.liveGasPriceGwei !== null) {
+    lines.push(`> **Pre-flight Live Gas Price:** \`${metadata.liveGasPriceGwei} gwei\` (\`${metadata.liveGasPriceWei} wei\`)`);
+  }
   lines.push(`> **Timing disclaimer:** ${metadata.timingNote}`);
   lines.push('');
 
@@ -298,10 +416,10 @@ function renderMarkdown(report: BenchmarkReport): string {
     lines.push('');
   }
 
-  lines.push('## 2. Headline Scenario Comparison (Gas, Calldata, Logs, HCU, Exposure)');
+  lines.push('## 2. Headline Scenario Comparison (Gas, Cost, Calldata, Logs, HCU, Exposure)');
   lines.push('');
-  lines.push('| Scenario / Step | Gas Used | Calldata (B) | Logs | Raw Log (B) | Global HCU | Depth HCU | Plaintext Amt Leaked? | Secret / Key Leaked? |');
-  lines.push('|---|---:|---:|---:|---:|---:|---:|:---:|:---:|');
+  lines.push('| Scenario / Step | Gas Used | Gas Price (gwei) | Cost (tBNB) | Calldata (B) | Logs | Raw Log (B) | Global HCU | Depth HCU | Plaintext Amt Leaked? | Secret / Key Leaked? |');
+  lines.push('|---|---:|---:|---:|---:|---:|---:|---:|---:|:---:|:---:|');
   for (const tx of transactions) {
     const secretCol = tx.exposure.secretOrKeyLeaked
       ? tx.exposure.secretOrKeyInLogs
@@ -309,12 +427,12 @@ function renderMarkdown(report: BenchmarkReport): string {
         : 'YES (input only)'
       : 'NO';
     lines.push(
-      `| \`${tx.step}\` | ${tx.gasUsed.toLocaleString('en-US')} | ${tx.calldataBytes.toLocaleString('en-US')} | ${tx.logCount} | ${tx.rawLogBytes.toLocaleString('en-US')} | ${formatNum(tx.hcu.globalHcu)} | ${formatNum(tx.hcu.depthHcu)} | ${tx.exposure.plaintextAmountLeaked ? '**YES**' : 'NO'} | ${secretCol} |`,
+      `| \`${tx.step}\` | ${tx.gasUsed.toLocaleString('en-US')} | ${tx.effectiveGasPriceGwei} | ${tx.txCostTbnb} | ${tx.calldataBytes.toLocaleString('en-US')} | ${tx.logCount} | ${tx.rawLogBytes.toLocaleString('en-US')} | ${formatNum(tx.hcu.globalHcu)} | ${formatNum(tx.hcu.depthHcu)} | ${tx.exposure.plaintextAmountLeaked ? '**YES**' : 'NO'} | ${secretCol} |`,
     );
   }
   lines.push('');
   lines.push(
-    `**Headline ratios:** \`PocketRouter.sendPrivate\` uses **${summary.sendPrivateGasRatioVsErc20.toFixed(2)}x** the gas of a standard public ERC-20 \`transfer\` (${summary.sendPrivateGasUsed.toLocaleString('en-US')} vs ${summary.baselineErc20GasUsed.toLocaleString('en-US')}); 3-leg \`sendWithDecoys\` uses **${summary.sendWithDecoysGasRatioVsErc20.toFixed(2)}x** (${summary.sendWithDecoysGasUsed.toLocaleString('en-US')}). Plaintext amount leaked on confidential transactions: **${summary.confidentialTxsWithPlaintextAmountLeak}** (vs **${summary.baselineTxsWithPlaintextAmountLeak}** on public ERC-20 baseline).`,
+    `**Headline ratios:** \`PocketRouter.sendPrivate\` uses **${summary.sendPrivateGasRatioVsErc20.toFixed(2)}x** the gas of a standard public ERC-20 \`transfer\` (${summary.sendPrivateGasUsed.toLocaleString('en-US')} vs ${summary.baselineErc20GasUsed.toLocaleString('en-US')}); 3-leg \`sendWithDecoys\` uses **${summary.sendWithDecoysGasRatioVsErc20.toFixed(2)}x** (${summary.sendWithDecoysGasUsed.toLocaleString('en-US')}). Total audited tx gas: **${summary.totalGasUsed.toLocaleString('en-US')}** (**${summary.totalCostTbnb} tBNB**). Plaintext amount leaked on confidential transactions: **${summary.confidentialTxsWithPlaintextAmountLeak}** (vs **${summary.baselineTxsWithPlaintextAmountLeak}** on public ERC-20 baseline).`,
   );
   lines.push('');
 
@@ -322,11 +440,11 @@ function renderMarkdown(report: BenchmarkReport): string {
   lines.push('');
   lines.push(`> **Note:** ${metadata.timingNote}`);
   lines.push('');
-  lines.push('| Scenario / Step | Encrypt (ms) | Submit (ms) | Confirm (ms) | Decrypt (ms) | Total Wall (ms) |');
-  lines.push('|---|---:|---:|---:|---:|---:|');
+  lines.push('| Scenario / Step | Encrypt (ms) | Submit (ms) | Confirm (ms) | Submit->Mined (ms) | Decrypt (ms) | Total Wall (ms) |');
+  lines.push('|---|---:|---:|---:|---:|---:|---:|');
   for (const tx of transactions) {
     lines.push(
-      `| \`${tx.step}\` | ${tx.timing.encryptMs === null ? '—' : tx.timing.encryptMs.toFixed(2)} | ${tx.timing.submitMs.toFixed(2)} | ${tx.timing.confirmMs.toFixed(2)} | ${tx.timing.decryptMs === null ? '—' : tx.timing.decryptMs.toFixed(2)} | ${tx.timing.wallMs.toFixed(2)} |`,
+      `| \`${tx.step}\` | ${tx.timing.encryptMs === null ? '—' : tx.timing.encryptMs.toFixed(2)} | ${tx.timing.submitMs.toFixed(2)} | ${tx.timing.confirmMs.toFixed(2)} | ${tx.timing.submitToMinedMs.toFixed(2)} | ${tx.timing.decryptMs === null ? '—' : tx.timing.decryptMs.toFixed(2)} | ${tx.timing.wallMs.toFixed(2)} |`,
     );
   }
   lines.push('');
@@ -348,10 +466,10 @@ function renderMarkdown(report: BenchmarkReport): string {
   }
   lines.push('');
   lines.push('**Key exposure findings:**');
-  lines.push('- **Public ERC-20 baseline (`MockERC20.transfer`):** Plaintext amount (`123.456789` / `123456789`) is **TRUE** in both `tx.input` and `Transfer` event logs.');
+  lines.push(`- **Public ERC-20 baseline (\`${metadata.mode === 'local-mock' ? 'MockERC20.transfer' : 'USDCMock.transfer'}\`):** Plaintext amount (\`123.456789\` / \`123456789\`) is **TRUE** in both \`tx.input\` and \`Transfer\` event logs.`);
   lines.push('- **All confidential Ushy transactions:** Plaintext amount is **FALSE** in `tx.input`, raw logs, topics, and decoded args.');
   lines.push('- **Recipient-bound claim link (`createClaimLink` -> `claimFor`):** `recipient` is **FALSE** at creation time and **TRUE** only once claimed. By design of recipient-bound links, `secret` appears in `claimFor` `tx.input` (**TRUE** in input, **FALSE** in logs), where recipient-binding (`keccak256(abi.encode(secret, recipient))`) + EIP-712 signature prevents mempool redirection.');
-  lines.push('- **Open bearer claim link (`createOpenClaimLink` -> `claimOpenLink`):** `claimSigner` (single-use ephemeral address) is **TRUE** at creation; `recipient` is **FALSE** at creation and **TRUE** only at claim time; the ephemeral private key is **FALSE** in both `tx.input` and `logs` across creation, relayed zero-tBNB claim, and reclaim.');
+  lines.push(`- **Open bearer claim link (\`createOpenClaimLink\` -> \`claimOpenLink\`):** \`claimSigner\` (single-use ephemeral address) is **TRUE** at creation; \`recipient\` (\`${openClaimZeroTbnbCheck.recipientAddress}\`) is **FALSE** at creation and **TRUE** only at claim time; the ephemeral private key is **FALSE** in both \`tx.input\` and \`logs\` across creation, relayed zero-tBNB claim (native balance before=\`${openClaimZeroTbnbCheck.nativeBalanceBeforeWei}\` wei, after=\`${openClaimZeroTbnbCheck.nativeBalanceAfterWei}\` wei, recipient decrypted receipt=\`${openClaimZeroTbnbCheck.decryptedReceiptAmount}\` & cUSDC balance=\`${openClaimZeroTbnbCheck.decryptedTokenBalanceAmount}\`), and reclaim.`);
   lines.push(`- **Accountant delegation scoping verified:** decrypted PocketRouter receipt before revoke = \`${accountantScopingCheck.decryptedReceiptBeforeRevoke}\`, blocked on cUSDC balance handle = \`${accountantScopingCheck.blockedOnTokenBalanceHandle}\`, blocked after revoke = \`${accountantScopingCheck.blockedAfterRevoke}\`.`);
   lines.push('');
 
@@ -368,9 +486,12 @@ function renderMarkdown(report: BenchmarkReport): string {
   lines.push('');
   if (pb.controlledSameRungComparison) {
     const c = pb.controlledSameRungComparison;
-    lines.push('**Controlled Same-Rung (`rung = ' + c.rung + '`, identical storage state) True vs False Delta:**');
-    lines.push(`- Cold state: \`true\` = ${c.coldTrueGas.toLocaleString('en-US')} gas, \`false\` = ${c.coldFalseGas.toLocaleString('en-US')} gas, exact delta (\`true - false\`) = **${c.coldDeltaTrueMinusFalse} gas**.`);
-    lines.push(`- Warm state: \`true\` = ${c.warmTrueGas.toLocaleString('en-US')} gas, \`false\` = ${c.warmFalseGas.toLocaleString('en-US')} gas, exact delta (\`true - false\`) = **${c.warmDeltaTrueMinusFalse} gas**.`);
+    lines.push('**Controlled Same-Rung (`rung = ' + c.rung + '`, identical cold storage state) True vs False Delta:**');
+    lines.push(`- Subjects: \`subjectTrue\` (\`${c.subjectTrueAddress}\`, verified balance \`${c.subjectTrueVerifiedBalance}\` cUSDC) vs \`subjectFalse\` (\`${c.subjectFalseAddress}\`, verified balance \`${c.subjectFalseVerifiedBalance}\` cUSDC).`);
+    lines.push(`- Cold state: \`true\` = ${c.coldTrueGas.toLocaleString('en-US')} gas (exec ${c.coldTrueExecutionGas.toLocaleString('en-US')}), \`false\` = ${c.coldFalseGas.toLocaleString('en-US')} gas (exec ${c.coldFalseExecutionGas.toLocaleString('en-US')}), exact delta (\`true - false\`) = **${c.coldDeltaTrueMinusFalse} gas** (execution delta = **${c.coldExecutionDeltaTrueMinusFalse} gas**).`);
+    if (c.warmTrueGas !== null && c.warmFalseGas !== null && c.warmDeltaTrueMinusFalse !== null) {
+      lines.push(`- Warm state: \`true\` = ${c.warmTrueGas.toLocaleString('en-US')} gas, \`false\` = ${c.warmFalseGas.toLocaleString('en-US')} gas, exact delta (\`true - false\`) = **${c.warmDeltaTrueMinusFalse} gas**.`);
+    }
     lines.push(`- Shape checks: identical \`logCount\` = \`${c.identicalLogCount}\`, identical \`rawLogBytes\` = \`${c.identicalRawLogBytes}\`, identical \`calldataBytes\` = \`${c.identicalCalldataBytes}\`, identical event topics shape = \`${c.identicalEventTopicsShape}\`, distinct blinded handles = \`${c.distinctBlindedHandles}\`.`);
     lines.push('');
   }
@@ -450,7 +571,7 @@ async function main() {
     console.error(
       isLocalMock
         ? 'No local Hardhat wallets available.'
-        : 'No BSC Testnet signer configured. Set Hardhat config variable BSC_TESTNET_PRIVATE_KEY before running bench:testnet.',
+        : 'No BSC Testnet signer configured. Set DEPLOYER_PRIVATE_KEY (or BSC_TESTNET_PRIVATE_KEY) in the environment before running bench:testnet.',
     );
     process.exit(1);
   }
@@ -467,10 +588,15 @@ async function main() {
   let cTokenAddress: Address;
   let erc20Address: Address;
   let aclAddress: Address;
+  let liveGasPriceWei: bigint | null = null;
+  let liveSubjectFundingWei = 0n;
+  const bscTestnetRpcUrl = process.env.BSC_TESTNET_RPC_URL?.trim() || DEFAULT_BSC_TESTNET_RPC_URL;
 
   type Wallet = (typeof wallets)[number];
-  type SignerLike = Wallet | LocalAccount;
-  const isWalletClient = (who: SignerLike): who is Wallet => 'writeContract' in who;
+  type SubjectWalletClient = ReturnType<typeof createSubjectWalletClient>;
+  type TxSenderWallet = Wallet | SubjectWalletClient;
+  type SignerLike = TxSenderWallet | LocalAccount;
+  const isWalletClient = (who: SignerLike): who is TxSenderWallet => 'writeContract' in who;
   const addressOf = (who: SignerLike): Address => (isWalletClient(who) ? who.account.address : who.address);
 
   const alice = wallets[0];
@@ -483,6 +609,8 @@ async function main() {
   let accountantWallet: SignerLike;
   let relayerWallet = wallets[0];
   let bobSigner: SignerLike;
+
+  let liveSdkClient: ReturnType<typeof createFhevmClient> | null = null;
 
   if (isLocalMock) {
     const [, bobW, carolW, daveW, v1W, v2W, v3W, , accountantW, relayerW] = wallets;
@@ -536,17 +664,18 @@ async function main() {
     aclAddress = coprocessor.ACLAddress;
   } else {
     // Chain 97 pre-flight validation — exit cleanly without sending any tx if prerequisites are missing.
+    const manifest = loadManifestAddresses();
     const missing: string[] = [];
-    const envRouter = process.env.POCKET_ROUTER_ADDRESS?.trim();
-    const envDesk = process.env.BALANCE_PROOF_DESK_ADDRESS?.trim();
-    const envCToken = process.env.CUSDC_TOKEN_ADDRESS?.trim() || DEFAULT_BSC_TESTNET_CUSDC;
+    const envRouter = process.env.POCKET_ROUTER_ADDRESS?.trim() || manifest.pocketRouter?.trim();
+    const envDesk = process.env.BALANCE_PROOF_DESK_ADDRESS?.trim() || manifest.balanceProofDesk?.trim();
+    const envCToken = process.env.CUSDC_TOKEN_ADDRESS?.trim() || manifest.cUsdc?.trim() || DEFAULT_BSC_TESTNET_CUSDC;
     const envErc20 = process.env.ERC20_BASELINE_ADDRESS?.trim() || DEFAULT_BSC_TESTNET_USDC;
 
     if (!envRouter || !isAddress(envRouter)) {
-      missing.push('POCKET_ROUTER_ADDRESS (deployed PocketRouter address on chain 97)');
+      missing.push('POCKET_ROUTER_ADDRESS (deployed PocketRouter address on chain 97, or deployments/bscTestnet.json)');
     }
     if (!envDesk || !isAddress(envDesk)) {
-      missing.push('BALANCE_PROOF_DESK_ADDRESS (deployed BalanceProofDesk address on chain 97)');
+      missing.push('BALANCE_PROOF_DESK_ADDRESS (deployed BalanceProofDesk address on chain 97, or deployments/bscTestnet.json)');
     }
     if (!isAddress(envCToken)) {
       missing.push('CUSDC_TOKEN_ADDRESS (invalid EVM address)');
@@ -558,7 +687,7 @@ async function main() {
     if (missing.length > 0) {
       console.error('Missing chain 97 benchmark prerequisites (no transactions were sent):');
       for (const m of missing) console.error(`  - ${m}`);
-      console.error('\nSet the deployed contract addresses in environment variables and re-run:');
+      console.error('\nSet the deployed contract addresses in environment variables (or deploy via deploy:bscTestnet) and re-run:');
       console.error(
         '  POCKET_ROUTER_ADDRESS=0x... BALANCE_PROOF_DESK_ADDRESS=0x... npm run bench:testnet',
       );
@@ -570,32 +699,89 @@ async function main() {
     cTokenAddress = envCToken as Address;
     erc20Address = envErc20 as Address;
 
-    // Verify bytecode exists on-chain and signer has gas + baseline ERC-20 balance before sending anything.
-    const [routerCode, deskCode, cTokenCode, erc20Code, nativeBal] = await Promise.all([
+    // Verify bytecode exists on-chain, fetch live gasPrice, and validate deployer tBNB + token readiness BEFORE sending anything.
+    const [routerCode, deskCode, cTokenCode, erc20Code, nativeBal, gasPrice] = await Promise.all([
       publicClient.getCode({ address: routerAddress }),
       publicClient.getCode({ address: deskAddress }),
       publicClient.getCode({ address: cTokenAddress }),
       publicClient.getCode({ address: erc20Address }),
       publicClient.getBalance({ address: alice.account.address }),
+      publicClient.getGasPrice(),
     ]);
+    liveGasPriceWei = gasPrice;
 
     const chainMissing: string[] = [];
     if (!routerCode || routerCode === '0x') chainMissing.push(`No bytecode at POCKET_ROUTER_ADDRESS (${routerAddress})`);
     if (!deskCode || deskCode === '0x') chainMissing.push(`No bytecode at BALANCE_PROOF_DESK_ADDRESS (${deskAddress})`);
     if (!cTokenCode || cTokenCode === '0x') chainMissing.push(`No bytecode at CUSDC_TOKEN_ADDRESS (${cTokenAddress})`);
     if (!erc20Code || erc20Code === '0x') chainMissing.push(`No bytecode at ERC20_BASELINE_ADDRESS (${erc20Address})`);
-    if (nativeBal === 0n) chainMissing.push(`Primary signer ${alice.account.address} has 0 tBNB for gas`);
 
-    const erc20Bal = (await publicClient.readContract({
-      address: erc20Address,
-      abi: ERC20_MIN_ABI,
-      functionName: 'balanceOf',
-      args: [alice.account.address],
-    })) as bigint;
-    if (erc20Bal < AMOUNTS.erc20Transfer) {
+    // Size per-subject tBNB funding from live gasPrice with 3x margin (configurable via BENCH_SUBJECT_TBNB), capped sensibly.
+    const envSubjectTbnb = process.env.BENCH_SUBJECT_TBNB?.trim();
+    if (envSubjectTbnb) {
+      try {
+        const parsed = parseEther(envSubjectTbnb);
+        if (parsed <= 0n || parsed > LIVE_MAX_ENV_SUBJECT_CAP_WEI) {
+          chainMissing.push(
+            `BENCH_SUBJECT_TBNB (${envSubjectTbnb}) must be > 0 and <= ${formatEther(LIVE_MAX_ENV_SUBJECT_CAP_WEI)} tBNB`,
+          );
+        } else {
+          liveSubjectFundingWei = parsed;
+        }
+      } catch {
+        chainMissing.push(`BENCH_SUBJECT_TBNB (${envSubjectTbnb}) is not a valid tBNB decimal amount`);
+      }
+    } else {
+      const effectiveFloorGasPrice = gasPrice > LIVE_MIN_FUNDING_GAS_PRICE ? gasPrice : LIVE_MIN_FUNDING_GAS_PRICE;
+      const computed = LIVE_SUBJECT_ESTIMATED_GAS * LIVE_SUBJECT_MARGIN_MULTIPLIER * effectiveFloorGasPrice;
+      liveSubjectFundingWei = computed > LIVE_DEFAULT_SUBJECT_CAP_WEI ? LIVE_DEFAULT_SUBJECT_CAP_WEI : computed;
+    }
+
+    // Estimate total tBNB needed for entire live run (deployer gas * 1.5x margin + 2 fresh subject wallets).
+    const deployerGasBudget = (LIVE_ESTIMATED_DEPLOYER_GAS * 3n) / 2n;
+    const deployerGasCostWei = deployerGasBudget * gasPrice;
+    const totalRequiredTbnbWei = deployerGasCostWei + 2n * liveSubjectFundingWei;
+
+    console.log('[pre-flight] BSC Testnet (chain 97) budget estimate:');
+    console.log(`  deployer:               ${alice.account.address}`);
+    console.log(`  live gasPrice:          ${formatUnits(gasPrice, 9)} gwei (${gasPrice.toString()} wei)`);
+    console.log(`  deployer gas budget:    ${deployerGasBudget.toLocaleString('en-US')} gas (~${formatEther(deployerGasCostWei)} tBNB)`);
+    console.log(`  subject funding (x2):   ${formatEther(liveSubjectFundingWei)} tBNB each (${formatEther(2n * liveSubjectFundingWei)} tBNB total)`);
+    console.log(`  total required tBNB:    ${formatEther(totalRequiredTbnbWei)} tBNB`);
+    console.log(`  deployer actual tBNB:   ${formatEther(nativeBal)} tBNB`);
+
+    if (nativeBal < totalRequiredTbnbWei) {
       chainMissing.push(
-        `Primary signer ${alice.account.address} needs at least ${formatUnits(AMOUNTS.erc20Transfer, DECIMALS)} USDCMock at ${erc20Address}`,
+        `Insufficient deployer tBNB: have ${formatEther(nativeBal)} tBNB, need >= ${formatEther(totalRequiredTbnbWei)} tBNB (deployer gas + 2 fresh proof subjects)`,
       );
+    }
+
+    if (erc20Code && erc20Code !== '0x') {
+      const erc20Bal = (await publicClient.readContract({
+        address: erc20Address,
+        abi: ERC20_MIN_ABI,
+        functionName: 'balanceOf',
+        args: [alice.account.address],
+      })) as bigint;
+      if (erc20Bal < AMOUNTS.erc20Transfer) {
+        chainMissing.push(
+          `Primary signer ${alice.account.address} needs at least ${formatUnits(AMOUNTS.erc20Transfer, DECIMALS)} USDCMock at ${erc20Address}`,
+        );
+      }
+    }
+
+    if (cTokenCode && cTokenCode !== '0x') {
+      const deployerCTokenHandle = (await publicClient.readContract({
+        address: cTokenAddress,
+        abi: CUSDC_WRAPPER_ABI,
+        functionName: 'confidentialBalanceOf',
+        args: [alice.account.address],
+      })) as Hex;
+      if (deployerCTokenHandle === pad('0x0')) {
+        chainMissing.push(
+          `Primary signer ${alice.account.address} has an uninitialized cUSDCMock balance handle at ${cTokenAddress}; wrap >= 3,000 cUSDCMock first`,
+        );
+      }
     }
 
     if (chainMissing.length > 0) {
@@ -604,8 +790,14 @@ async function main() {
       process.exit(1);
     }
 
-    const coprocessor = await fhevm.getCoprocessorConfig(routerAddress);
-    aclAddress = coprocessor.ACLAddress;
+    // Initialize @fhevm/sdk against live Zama BSC Testnet relayer (https://relayer.testnet.zama.org).
+    if (!hasFhevmRuntimeConfig()) {
+      setFhevmRuntimeConfig({});
+    }
+    await initFhevmRuntime();
+    liveSdkClient = createFhevmClient({ publicClient, chain: fhevmBscTestnet });
+    await liveSdkClient.ready;
+    aclAddress = fhevmBscTestnet.fhevm.contracts.acl.address;
 
     // Use secondary wallet clients if configured, else generate ephemeral off-chain LocalAccounts for non-gas roles.
     const bobLocal = privateKeyToAccount(generatePrivateKey());
@@ -676,6 +868,12 @@ async function main() {
     { label: 'boundReclaim(456.789123)', baseUnits: AMOUNTS.boundReclaim, decimals: DECIMALS },
     { label: 'openClaim(567.891234)', baseUnits: AMOUNTS.openClaim, decimals: DECIMALS },
     { label: 'openReclaim(678.912345)', baseUnits: AMOUNTS.openReclaim, decimals: DECIMALS },
+    ...(isLocalMock
+      ? []
+      : [
+          { label: 'subjectTrue(1500.000000)', baseUnits: LIVE_SUBJECT_TRUE_AMOUNT, decimals: DECIMALS },
+          { label: 'subjectFalse(500.000000)', baseUnits: LIVE_SUBJECT_FALSE_AMOUNT, decimals: DECIMALS },
+        ]),
   ];
 
   const allSensitiveSecrets: SensitiveSecret[] = [
@@ -699,6 +897,19 @@ async function main() {
     }
   }
 
+  async function waitUntilPastTimestamp(targetTimestamp: bigint): Promise<void> {
+    if (isLocalMock) {
+      const now = await blockTimestamp();
+      const delta = targetTimestamp > now ? Number(targetTimestamp - now) + 2 : 2;
+      await provider.request({ method: 'evm_increaseTime', params: [delta] });
+      await provider.request({ method: 'evm_mine', params: [] });
+      return;
+    }
+    while ((await blockTimestamp()) <= targetTimestamp) {
+      await new Promise((r) => setTimeout(r, 3_000));
+    }
+  }
+
   async function computeHcuSafe(txHash: Hex): Promise<TxHcuMetrics> {
     if (!isLocalMock) {
       return { globalHcu: 'n/a on live rpc', depthHcu: 'n/a on live rpc' };
@@ -711,29 +922,92 @@ async function main() {
     }
   }
 
-  async function decryptLocalAccount(
+  async function encryptUint64Any(
+    value: bigint,
+    contractAddress: Address,
+    userAddress: Address,
+  ): Promise<{ externalEuint64: Hex; inputProof: Hex }> {
+    if (isLocalMock) {
+      return fhevm.helpers.encryptUint64({ value, contractAddress, userAddress });
+    }
+    if (!liveSdkClient) {
+      throw new Error('Live @fhevm/sdk client is not initialized.');
+    }
+    const res = await liveSdkClient.encryptValue({
+      value: { type: 'uint64', value },
+      contractAddress,
+      userAddress,
+    });
+    return {
+      externalEuint64: res.encryptedValue as Hex,
+      inputProof: res.inputProof,
+    };
+  }
+
+  async function encryptUint64BatchAny(
+    values: bigint[],
+    contractAddress: Address,
+    userAddress: Address,
+  ): Promise<{ encryptedValues: Hex[]; inputProof: Hex }> {
+    const typedValues = values.map((v) => ({ type: 'uint64' as const, value: v }));
+    if (isLocalMock) {
+      const res = await fhevm.client.encryptValues({
+        values: typedValues,
+        contractAddress,
+        userAddress,
+      });
+      return { encryptedValues: [...res.encryptedValues] as Hex[], inputProof: res.inputProof };
+    }
+    if (!liveSdkClient) {
+      throw new Error('Live @fhevm/sdk client is not initialized.');
+    }
+    const res = await liveSdkClient.encryptValues({
+      values: typedValues,
+      contractAddress,
+      userAddress,
+    });
+    return { encryptedValues: [...res.encryptedValues] as Hex[], inputProof: res.inputProof };
+  }
+
+  async function decryptViaSdk(
     handle: Hex,
-    account: LocalAccount,
+    who: SignerLike,
     contractAddress: Address,
     delegatorAddress?: Address,
   ) {
+    const activeClient = isLocalMock ? fhevm.client : liveSdkClient;
+    if (!activeClient) {
+      throw new Error('FHEVM decryption client is not initialized.');
+    }
     const nowWall = Math.floor(Date.now() / 1000);
-    const transportKeyPair = await fhevm.client.generateTransportKeyPair();
-    const signedPermit = await fhevm.client.signLegacyDecryptionPermit({
+    const signerAddress = addressOf(who);
+    const signer = isWalletClient(who)
+      ? {
+          signTypedData: (data: Parameters<Wallet['signTypedData']>[0]) =>
+            who.signTypedData({ ...data, account: who.account }),
+        }
+      : {
+          signTypedData: (data: Parameters<LocalAccount['signTypedData']>[0]) => who.signTypedData(data),
+        };
+    const transportKeyPair = await activeClient.generateTransportKeyPair();
+    const signedPermit = await activeClient.signLegacyDecryptionPermit({
       contractAddresses: [contractAddress],
       startTimestamp: nowWall - 60,
-      durationSeconds: 365 * 24 * 60 * 60,
-      signerAddress: account.address,
-      signer: { signTypedData: (data: Parameters<LocalAccount['signTypedData']>[0]) => account.signTypedData(data) },
+      durationSeconds: 7 * 24 * 60 * 60,
+      signerAddress,
+      signer,
       delegatorAddress,
       transportKeyPair,
     });
-    const values = await fhevm.client.decryptValues({
+    const values = await activeClient.decryptValues({
       encryptedValues: [handle],
       contractAddress,
       transportKeyPair,
       signedPermit,
     });
+    if (!values[0]) {
+      throw new Error(`Decryption returned empty result for handle ${handle} on ${contractAddress}`);
+    }
     return values[0].value;
   }
 
@@ -743,15 +1017,15 @@ async function main() {
     contractAddress: Address,
     delegatorAddress?: Address,
   ): Promise<bigint> {
-    if (!isWalletClient(who)) {
-      return BigInt((await decryptLocalAccount(handle, who, contractAddress, delegatorAddress)) as bigint);
+    if (isLocalMock && isWalletClient(who)) {
+      return fhevm.helpers.decryptUint64({
+        euint64: handle,
+        contractAddress,
+        userAddress: who.account.address,
+        ...(delegatorAddress ? { options: { delegatorAddress } } : {}),
+      });
     }
-    return fhevm.helpers.decryptUint64({
-      euint64: handle,
-      contractAddress,
-      userAddress: who.account.address,
-      ...(delegatorAddress ? { options: { delegatorAddress } } : {}),
-    });
+    return BigInt((await decryptViaSdk(handle, who, contractAddress, delegatorAddress)) as bigint);
   }
 
   async function decryptBoolAny(
@@ -759,14 +1033,14 @@ async function main() {
     who: SignerLike,
     contractAddress: Address,
   ): Promise<boolean> {
-    if (!isWalletClient(who)) {
-      return Boolean(await decryptLocalAccount(handle, who, contractAddress));
+    if (isLocalMock && isWalletClient(who)) {
+      return fhevm.helpers.decryptBool({
+        ebool: handle,
+        contractAddress,
+        userAddress: who.account.address,
+      });
     }
-    return fhevm.helpers.decryptBool({
-      ebool: handle,
-      contractAddress,
-      userAddress: who.account.address,
-    });
+    return Boolean(await decryptViaSdk(handle, who, contractAddress));
   }
 
   async function signClaimLink(
@@ -858,6 +1132,7 @@ async function main() {
         encryptMs,
         submitMs,
         confirmMs,
+        submitToMinedMs: roundMs(submitMs + confirmMs),
         decryptMs,
         note: timingNote,
       },
@@ -871,6 +1146,46 @@ async function main() {
     return { record, decrypted };
   }
 
+  // Track any ephemeral in-memory wallets funded with tBNB on chain 97 so leftover tBNB is always swept back in finally.
+  const ephemeralFundedWallets: Array<{ label: string; account: LocalAccount; walletClient: SubjectWalletClient }> = [];
+
+  async function sweepEphemeralWallets(): Promise<void> {
+    if (isLocalMock || ephemeralFundedWallets.length === 0) return;
+    console.log('\n[sweep] Sweeping leftover tBNB from ephemeral benchmark wallets back to deployer...');
+    const gasLimit = 21_000n;
+    for (const w of ephemeralFundedWallets) {
+      try {
+        const bal = await publicClient.getBalance({ address: w.account.address });
+        const sweepGasPrice = await publicClient.getGasPrice();
+        const fee = gasLimit * sweepGasPrice;
+        if (bal <= fee) {
+          console.log(
+            `  [sweep] ${w.label} (${w.account.address}): balance ${formatEther(bal)} tBNB <= 21000 gas fee (${formatEther(fee)} tBNB); nothing to sweep.`,
+          );
+          continue;
+        }
+        const value = bal - fee;
+        const hash = await w.walletClient.sendTransaction({
+          account: w.account,
+          chain: BSC_TESTNET_VIEM_CHAIN,
+          to: alice.account.address,
+          value,
+          gas: gasLimit,
+          gasPrice: sweepGasPrice,
+          type: 'legacy',
+        });
+        await publicClient.waitForTransactionReceipt({ hash });
+        console.log(
+          `  [sweep] ${w.label} (${w.account.address}): swept ${formatEther(value)} tBNB -> ${alice.account.address} (tx=${hash})`,
+        );
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        console.error(`  [sweep] Warning: failed to sweep ${w.label} (${w.account.address}): ${msg}`);
+      }
+    }
+  }
+
+  try {
   // ------------------------------------------------------------------ Setup (not counted as scenario txs)
   if (isLocalMock) {
     // Fund Alice with public MockERC20 and confidential MockConfidentialToken; fund Carol for controlled proof check.
@@ -929,12 +1244,7 @@ async function main() {
   await runAuditedTx({
     scenario: '2_private_send',
     step: 'PocketRouter.sendPrivate',
-    encrypt: async () =>
-      fhevm.helpers.encryptUint64({
-        value: AMOUNTS.sendPrivate,
-        contractAddress: routerAddress,
-        userAddress: alice.account.address,
-      }),
+    encrypt: async () => encryptUint64Any(AMOUNTS.sendPrivate, routerAddress, alice.account.address),
     send: async (enc) => {
       const e = enc as { externalEuint64: Hex; inputProof: Hex };
       return router.write.sendPrivate(
@@ -964,15 +1274,7 @@ async function main() {
     scenario: '3_decoy_send',
     step: 'PocketRouter.sendWithDecoys (3 legs)',
     encrypt: async () =>
-      fhevm.client.encryptValues({
-        values: [
-          { type: 'uint64' as const, value: 0n },
-          { type: 'uint64' as const, value: AMOUNTS.sendWithDecoys },
-          { type: 'uint64' as const, value: 0n },
-        ],
-        contractAddress: routerAddress,
-        userAddress: alice.account.address,
-      }),
+      encryptUint64BatchAny([0n, AMOUNTS.sendWithDecoys, 0n], routerAddress, alice.account.address),
     send: async (enc) => {
       const e = enc as { encryptedValues: Hex[]; inputProof: Hex };
       return router.write.sendWithDecoys(
@@ -1019,12 +1321,7 @@ async function main() {
   await runAuditedTx({
     scenario: '4_bound_claim_link',
     step: 'PocketRouter.createClaimLink',
-    encrypt: async () =>
-      fhevm.helpers.encryptUint64({
-        value: AMOUNTS.boundClaim,
-        contractAddress: routerAddress,
-        userAddress: alice.account.address,
-      }),
+    encrypt: async () => encryptUint64Any(AMOUNTS.boundClaim, routerAddress, alice.account.address),
     send: async (enc) => {
       const e = enc as { externalEuint64: Hex; inputProof: Hex };
       return router.write.createClaimLink([boundSecretHash, e.externalEuint64, e.inputProof, 3600n], {
@@ -1076,11 +1373,7 @@ async function main() {
 
   // Setup + reclaimExpired (create short-lived link, advance time, audit reclaimExpired)
   const reclaimBoundHash = await router.read.computeSecretHash([boundReclaimSecret, bobAddress]);
-  const reclaimBoundEnc = await fhevm.helpers.encryptUint64({
-    value: AMOUNTS.boundReclaim,
-    contractAddress: routerAddress,
-    userAddress: alice.account.address,
-  });
+  const reclaimBoundEnc = await encryptUint64Any(AMOUNTS.boundReclaim, routerAddress, alice.account.address);
   const shortTtl = isLocalMock ? 60n : 15n;
   const setupBoundReclaimHash = await router.write.createClaimLink(
     [reclaimBoundHash, reclaimBoundEnc.externalEuint64, reclaimBoundEnc.inputProof, shortTtl],
@@ -1088,7 +1381,8 @@ async function main() {
   );
   await publicClient.waitForTransactionReceipt({ hash: setupBoundReclaimHash });
   const reclaimBoundLinkId = await router.read.linkCount();
-  await advanceTimeOrWait(Number(shortTtl) + 2);
+  const reclaimBoundLink = await router.read.linkOf([reclaimBoundLinkId]);
+  await waitUntilPastTimestamp(reclaimBoundLink.expiresAt);
 
   await runAuditedTx({
     scenario: '4_bound_claim_link',
@@ -1112,12 +1406,7 @@ async function main() {
   await runAuditedTx({
     scenario: '5_open_claim_link',
     step: 'PocketRouter.createOpenClaimLink',
-    encrypt: async () =>
-      fhevm.helpers.encryptUint64({
-        value: AMOUNTS.openClaim,
-        contractAddress: routerAddress,
-        userAddress: alice.account.address,
-      }),
+    encrypt: async () => encryptUint64Any(AMOUNTS.openClaim, routerAddress, alice.account.address),
     send: async (enc) => {
       const e = enc as { externalEuint64: Hex; inputProof: Hex };
       return router.write.createOpenClaimLink(
@@ -1145,6 +1434,15 @@ async function main() {
     deadline: openDeadline,
   });
 
+  // Record fresh recipient native tBNB balance right before claim (must be 0).
+  const freshBalanceRightBeforeClaim = await publicClient.getBalance({ address: freshRecipient.address });
+  if (freshBalanceRightBeforeClaim !== 0n) {
+    throw new Error(`Expected fresh recipient tBNB balance to be 0 right before claim, got ${freshBalanceRightBeforeClaim}`);
+  }
+  let freshDecryptedReceiptAmount = 0n;
+  let freshDecryptedTokenBalAmount = 0n;
+  let freshBalanceAfterClaim = 0n;
+
   await runAuditedTx({
     scenario: '5_open_claim_link',
     step: 'PocketRouter.claimOpenLink (relayed zero-tBNB)',
@@ -1155,15 +1453,24 @@ async function main() {
     decrypt: async () => {
       const rId = await router.read.receiptCount();
       const rec = await router.read.receiptOf([rId]);
-      const clear = await decryptUint64Any(rec.amount, freshRecipient, routerAddress);
-      if (clear !== AMOUNTS.openClaim) {
-        throw new Error(`claimOpenLink decrypted mismatch: expected ${AMOUNTS.openClaim}, got ${clear}`);
+      const clearReceipt = await decryptUint64Any(rec.amount, freshRecipient, routerAddress);
+      if (clearReceipt !== AMOUNTS.openClaim) {
+        throw new Error(`claimOpenLink receipt decrypted mismatch: expected ${AMOUNTS.openClaim}, got ${clearReceipt}`);
       }
-      const freshBalanceAfter = await publicClient.getBalance({ address: freshRecipient.address });
-      if (freshBalanceAfter !== 0n) {
-        throw new Error(`Fresh recipient balance changed unexpectedly: ${freshBalanceAfter}`);
+      freshDecryptedReceiptAmount = clearReceipt;
+
+      const freshTokenHandle = await cToken.read.confidentialBalanceOf([freshRecipient.address]);
+      const clearTokenBal = await decryptUint64Any(freshTokenHandle, freshRecipient, cTokenAddress);
+      if (clearTokenBal !== AMOUNTS.openClaim) {
+        throw new Error(`claimOpenLink cUSDC balance decrypted mismatch: expected ${AMOUNTS.openClaim}, got ${clearTokenBal}`);
       }
-      return clear;
+      freshDecryptedTokenBalAmount = clearTokenBal;
+
+      freshBalanceAfterClaim = await publicClient.getBalance({ address: freshRecipient.address });
+      if (freshBalanceAfterClaim !== 0n) {
+        throw new Error(`Fresh recipient balance changed unexpectedly: ${freshBalanceAfterClaim}`);
+      }
+      return clearReceipt;
     },
     targets: {
       amounts: allSensitiveAmounts,
@@ -1177,12 +1484,21 @@ async function main() {
     },
   });
 
+  const openClaimZeroTbnbCheck = {
+    recipientAddress: freshRecipient.address,
+    nativeBalanceBeforeWei: freshBalanceRightBeforeClaim.toString(),
+    nativeBalanceAfterWei: freshBalanceAfterClaim.toString(),
+    decryptedReceiptAmount: freshDecryptedReceiptAmount.toString(),
+    decryptedTokenBalanceAmount: freshDecryptedTokenBalAmount.toString(),
+    passed:
+      freshBalanceRightBeforeClaim === 0n &&
+      freshBalanceAfterClaim === 0n &&
+      freshDecryptedReceiptAmount === AMOUNTS.openClaim &&
+      freshDecryptedTokenBalAmount === AMOUNTS.openClaim,
+  };
+
   // Setup + reclaimExpiredOpenLink
-  const openReclaimEnc = await fhevm.helpers.encryptUint64({
-    value: AMOUNTS.openReclaim,
-    contractAddress: routerAddress,
-    userAddress: alice.account.address,
-  });
+  const openReclaimEnc = await encryptUint64Any(AMOUNTS.openReclaim, routerAddress, alice.account.address);
   const openReclaimExp = (await blockTimestamp()) + shortTtl;
   const setupOpenReclaimHash = await router.write.createOpenClaimLink(
     [openReclaimSigner.address, openReclaimEnc.externalEuint64, openReclaimEnc.inputProof, openReclaimExp],
@@ -1190,7 +1506,7 @@ async function main() {
   );
   await publicClient.waitForTransactionReceipt({ hash: setupOpenReclaimHash });
   const openReclaimLinkId = (await router.read.nextOpenLinkId()) - 1n;
-  await advanceTimeOrWait(Number(shortTtl) + 2);
+  await waitUntilPastTimestamp(openReclaimExp);
 
   await runAuditedTx({
     scenario: '5_open_claim_link',
@@ -1209,7 +1525,7 @@ async function main() {
   });
 
   // ------------------------------------------------------------------ Scenario 6: BalanceProofDesk.proveBalance
-  async function grantBalanceToDesk(who: (typeof wallets)[number]): Promise<void> {
+  async function grantBalanceToDesk(who: TxSenderWallet): Promise<void> {
     const balHandle = await cToken.read.confidentialBalanceOf([who.account.address]);
     const h = await who.writeContract({
       address: aclAddress,
@@ -1222,7 +1538,9 @@ async function main() {
     await publicClient.waitForTransactionReceipt({ hash: h });
   }
 
-  await grantBalanceToDesk(alice);
+  if (isLocalMock) {
+    await grantBalanceToDesk(alice);
+  }
 
   const proveRuns: ProveBalanceRunSummary[] = [];
 
@@ -1230,18 +1548,26 @@ async function main() {
     series: 'alternating_subject_repeats' | 'controlled_same_rung';
     label: string;
     step: string;
-    subject: (typeof wallets)[number];
+    subject: TxSenderWallet;
     subjectRole: string;
     verifier: Address;
     verifierRole: string;
     rung: number;
     expectedResult: boolean;
-  }): Promise<ProveBalanceRunSummary> {
+  }): Promise<{ summary: ProveBalanceRunSummary; record: TxAuditRecord }> {
     let proofAnswerHandle: Hex = pad('0x0');
     const res = await runAuditedTx<boolean>({
       scenario: '6_balance_proof',
       step: opts.step,
-      send: async () => desk.write.proveBalance([opts.verifier, opts.rung], { account: opts.subject.account }),
+      send: async () =>
+        opts.subject.writeContract({
+          address: deskAddress,
+          abi: deskAbi,
+          functionName: 'proveBalance',
+          args: [opts.verifier, opts.rung],
+          account: opts.subject.account,
+          chain: opts.subject.chain,
+        }),
       decrypt: async () => {
         const pid = await desk.read.proofCount();
         const proof = await desk.read.proofOf([pid]);
@@ -1285,7 +1611,7 @@ async function main() {
       answerHandle: proofAnswerHandle,
     };
     proveRuns.push(summaryRow);
-    return summaryRow;
+    return { summary: summaryRow, record: res.record };
   }
 
   let proveSideChannel: ProveBalanceSideChannelReport;
@@ -1293,7 +1619,7 @@ async function main() {
   if (isLocalMock) {
     // Series A: Single subject (Alice, balance 3,728.405174 cUSDC) alternating true (rung 3 = $1,000) / false (rung 5 = $5,000)
     // across 6 calls (2 full cycles of the 3-slot ring buffer) to expose cold-slot & ring-head behavior transparently.
-    const a1 = await executeProveBalance({
+    const { summary: a1 } = await executeProveBalance({
       series: 'alternating_subject_repeats',
       label: 'alice_true_1_cold',
       step: 'BalanceProofDesk.proveBalance (true #1, rung 3)',
@@ -1306,7 +1632,7 @@ async function main() {
     });
     await advanceTimeOrWait(86_405);
 
-    const a2 = await executeProveBalance({
+    const { summary: a2 } = await executeProveBalance({
       series: 'alternating_subject_repeats',
       label: 'alice_false_1',
       step: 'BalanceProofDesk.proveBalance (false #1, rung 5)',
@@ -1319,7 +1645,7 @@ async function main() {
     });
     await advanceTimeOrWait(86_405);
 
-    const a3 = await executeProveBalance({
+    const { summary: a3 } = await executeProveBalance({
       series: 'alternating_subject_repeats',
       label: 'alice_true_2',
       step: 'BalanceProofDesk.proveBalance (true #2, rung 3)',
@@ -1332,7 +1658,7 @@ async function main() {
     });
     await advanceTimeOrWait(86_405);
 
-    const a4 = await executeProveBalance({
+    const { summary: a4 } = await executeProveBalance({
       series: 'alternating_subject_repeats',
       label: 'alice_false_2_warm_head0',
       step: 'BalanceProofDesk.proveBalance (false #2, rung 5)',
@@ -1345,7 +1671,7 @@ async function main() {
     });
     await advanceTimeOrWait(86_405);
 
-    const a5 = await executeProveBalance({
+    const { summary: a5 } = await executeProveBalance({
       series: 'alternating_subject_repeats',
       label: 'alice_true_3_warm_head1',
       step: 'BalanceProofDesk.proveBalance (true #3, rung 3)',
@@ -1358,7 +1684,7 @@ async function main() {
     });
     await advanceTimeOrWait(86_405);
 
-    const a6 = await executeProveBalance({
+    const { summary: a6 } = await executeProveBalance({
       series: 'alternating_subject_repeats',
       label: 'alice_false_3_warm_head2',
       step: 'BalanceProofDesk.proveBalance (false #3, rung 5)',
@@ -1379,7 +1705,7 @@ async function main() {
     await grantBalanceToDesk(carolWallet);
     await grantBalanceToDesk(bobWallet);
 
-    const cTrueCold = await executeProveBalance({
+    const { summary: cTrueCold, record: cTrueColdRec } = await executeProveBalance({
       series: 'controlled_same_rung',
       label: 'controlled_true_cold_rung3',
       step: 'BalanceProofDesk.proveBalance (controlled true, rung 3, cold)',
@@ -1391,7 +1717,7 @@ async function main() {
       expectedResult: true,
     });
 
-    const cFalseCold = await executeProveBalance({
+    const { summary: cFalseCold, record: cFalseColdRec } = await executeProveBalance({
       series: 'controlled_same_rung',
       label: 'controlled_false_cold_rung3',
       step: 'BalanceProofDesk.proveBalance (controlled false, rung 3, cold)',
@@ -1405,7 +1731,7 @@ async function main() {
 
     await advanceTimeOrWait(86_405);
 
-    const cTrueWarm = await executeProveBalance({
+    const { summary: cTrueWarm } = await executeProveBalance({
       series: 'controlled_same_rung',
       label: 'controlled_true_warm_rung3',
       step: 'BalanceProofDesk.proveBalance (controlled true, rung 3, warm)',
@@ -1417,7 +1743,7 @@ async function main() {
       expectedResult: true,
     });
 
-    const cFalseWarm = await executeProveBalance({
+    const { summary: cFalseWarm } = await executeProveBalance({
       series: 'controlled_same_rung',
       label: 'controlled_false_warm_rung3',
       step: 'BalanceProofDesk.proveBalance (controlled false, rung 3, warm)',
@@ -1499,9 +1825,16 @@ async function main() {
       },
       controlledSameRungComparison: {
         rung: 3,
+        subjectTrueAddress: carolWallet.account.address,
+        subjectFalseAddress: bobWallet.account.address,
+        subjectTrueVerifiedBalance: formatUnits(AMOUNTS.carolMint + AMOUNTS.sendWithDecoys, DECIMALS),
+        subjectFalseVerifiedBalance: formatUnits(AMOUNTS.sendPrivate + AMOUNTS.boundClaim, DECIMALS),
         coldTrueGas: cTrueCold.gasUsed,
         coldFalseGas: cFalseCold.gasUsed,
         coldDeltaTrueMinusFalse: coldDelta,
+        coldTrueExecutionGas: cTrueColdRec.executionGas,
+        coldFalseExecutionGas: cFalseColdRec.executionGas,
+        coldExecutionDeltaTrueMinusFalse: cTrueColdRec.executionGas - cFalseColdRec.executionGas,
         warmTrueGas: cTrueWarm.gasUsed,
         warmFalseGas: cFalseWarm.gasUsed,
         warmDeltaTrueMinusFalse: warmDelta,
@@ -1520,44 +1853,196 @@ async function main() {
         : 'On the local cleartext mock (chain 31337), gasUsed differs by ~19,891 or ~59,691 gas between true and false ONLY because the mock CleartextDB stores plaintext 0 vs 1 on-chain; logCount, rawLogBytes, calldataBytes, event topics shape, and HCU are 100% identical. Because real BSC Testnet FHEVMExecutor does not execute CleartextDB, the result bit is NOT expected to leak via gas on BscScan — but this MUST be verified empirically on chain 97 via npm run bench:testnet. Separately, BalanceProofDesk public state transitions (cold first proof vs warm repeat, 3-slot ring wraparound, public rung index) ARE observable in gasUsed on BscScan, reflecting already-public metadata.',
     };
   } else {
-    // Live BSC Testnet: run 1 true (rung 0 = $100) and 1 false (rung 6 = $10,000) to two verifiers within the 24h cap.
-    const tRun = await executeProveBalance({
-      series: 'alternating_subject_repeats',
-      label: 'live_true_rung0',
-      step: 'BalanceProofDesk.proveBalance (true, rung 0)',
-      subject: alice,
-      subjectRole: 'primary',
-      verifier: verifier1Address,
-      verifierRole: 'verifier1',
-      rung: 0,
+    // Live BSC Testnet: controlled SAME-RUNG (rung 3 = $1,000) comparison using two fresh in-memory subjects.
+    // Private keys are kept strictly in memory (NEVER logged, printed, or written to disk).
+    const subjectTrueAccount = privateKeyToAccount(generatePrivateKey());
+    const subjectFalseAccount = privateKeyToAccount(generatePrivateKey());
+    const subjectTrueClient = createSubjectWalletClient(subjectTrueAccount, bscTestnetRpcUrl);
+    const subjectFalseClient = createSubjectWalletClient(subjectFalseAccount, bscTestnetRpcUrl);
+
+    // Distinct fresh verifier addresses with zero 0x00 bytes so calldata intrinsic gas and _byVerifier cold SSTORE match 100%.
+    const freshVerifierTrue = generateZeroByteFreeAddress();
+    const freshVerifierFalse = generateZeroByteFreeAddress();
+
+    // If BalanceProofDesk has never recorded a proof yet (proofCount == 0), warm proofCount 0->1 with deployer first
+    // so subjectTrue does not pay a one-time +17,100 gas cold SSTORE on proofCount relative to subjectFalse.
+    const existingProofCount = await desk.read.proofCount();
+    if (existingProofCount === 0n) {
+      const warmupVerifier = generateZeroByteFreeAddress();
+      const aliceGranted = await desk.read.isBalanceGranted([alice.account.address]);
+      if (!aliceGranted) {
+        await grantBalanceToDesk(alice);
+      }
+      const warmupHash = await alice.writeContract({
+        address: deskAddress,
+        abi: deskAbi,
+        functionName: 'proveBalance',
+        args: [warmupVerifier, 0],
+        account: alice.account,
+        chain: alice.chain,
+      });
+      await publicClient.waitForTransactionReceipt({ hash: warmupHash });
+      console.log(`[proveBalance setup] Warmed proofCount 0 -> 1 via deployer (tx=${warmupHash})`);
+    }
+
+    // Register subjects for finally-block tBNB sweep BEFORE funding so leftover gas is swept even if a later step fails.
+    ephemeralFundedWallets.push(
+      { label: 'subjectTrue', account: subjectTrueAccount, walletClient: subjectTrueClient },
+      { label: 'subjectFalse', account: subjectFalseAccount, walletClient: subjectFalseClient },
+    );
+
+    const fundTrueHash = await alice.sendTransaction({
+      account: alice.account,
+      chain: alice.chain,
+      to: subjectTrueAccount.address,
+      value: liveSubjectFundingWei,
+    });
+    await publicClient.waitForTransactionReceipt({ hash: fundTrueHash });
+    console.log(
+      `[proveBalance setup] Funded subjectTrue (${subjectTrueAccount.address}) with ${formatEther(liveSubjectFundingWei)} tBNB (tx=${fundTrueHash})`,
+    );
+
+    const fundFalseHash = await alice.sendTransaction({
+      account: alice.account,
+      chain: alice.chain,
+      to: subjectFalseAccount.address,
+      value: liveSubjectFundingWei,
+    });
+    await publicClient.waitForTransactionReceipt({ hash: fundFalseHash });
+    console.log(
+      `[proveBalance setup] Funded subjectFalse (${subjectFalseAccount.address}) with ${formatEther(liveSubjectFundingWei)} tBNB (tx=${fundFalseHash})`,
+    );
+
+    // Give each fresh subject an exact known cUSDC balance cleanly:
+    // Deployer mints 2,000 USDCMock, approves cUSDCMock, and calls wrap(subjectTrue, 1,500) & wrap(subjectFalse, 500).
+    const totalWrapNeeded = LIVE_SUBJECT_TRUE_AMOUNT + LIVE_SUBJECT_FALSE_AMOUNT;
+    const mintHash = await alice.writeContract({
+      address: erc20Address,
+      abi: ERC20_MIN_ABI,
+      functionName: 'mint',
+      args: [alice.account.address, totalWrapNeeded],
+      account: alice.account,
+      chain: alice.chain,
+    });
+    await publicClient.waitForTransactionReceipt({ hash: mintHash });
+
+    const approveHash = await alice.writeContract({
+      address: erc20Address,
+      abi: ERC20_MIN_ABI,
+      functionName: 'approve',
+      args: [cTokenAddress, totalWrapNeeded],
+      account: alice.account,
+      chain: alice.chain,
+    });
+    await publicClient.waitForTransactionReceipt({ hash: approveHash });
+
+    const wrapTrueHash = await alice.writeContract({
+      address: cTokenAddress,
+      abi: CUSDC_WRAPPER_ABI,
+      functionName: 'wrap',
+      args: [subjectTrueAccount.address, LIVE_SUBJECT_TRUE_AMOUNT],
+      account: alice.account,
+      chain: alice.chain,
+    });
+    await publicClient.waitForTransactionReceipt({ hash: wrapTrueHash });
+
+    const wrapFalseHash = await alice.writeContract({
+      address: cTokenAddress,
+      abi: CUSDC_WRAPPER_ABI,
+      functionName: 'wrap',
+      args: [subjectFalseAccount.address, LIVE_SUBJECT_FALSE_AMOUNT],
+      account: alice.account,
+      chain: alice.chain,
+    });
+    await publicClient.waitForTransactionReceipt({ hash: wrapFalseHash });
+
+    // Verify exact cUSDC balances by decrypting as each subject against the live Zama testnet relayer.
+    const subjectTrueBalHandle = await cToken.read.confidentialBalanceOf([subjectTrueAccount.address]);
+    const subjectTrueVerified = await decryptUint64Any(subjectTrueBalHandle, subjectTrueClient, cTokenAddress);
+    if (subjectTrueVerified !== LIVE_SUBJECT_TRUE_AMOUNT) {
+      throw new Error(
+        `subjectTrue cUSDC balance mismatch: expected ${LIVE_SUBJECT_TRUE_AMOUNT}, decrypted ${subjectTrueVerified}`,
+      );
+    }
+
+    const subjectFalseBalHandle = await cToken.read.confidentialBalanceOf([subjectFalseAccount.address]);
+    const subjectFalseVerified = await decryptUint64Any(subjectFalseBalHandle, subjectFalseClient, cTokenAddress);
+    if (subjectFalseVerified !== LIVE_SUBJECT_FALSE_AMOUNT) {
+      throw new Error(
+        `subjectFalse cUSDC balance mismatch: expected ${LIVE_SUBJECT_FALSE_AMOUNT}, decrypted ${subjectFalseVerified}`,
+      );
+    }
+
+    // Both subjects grant BalanceProofDesk ACL access to their live balance handles.
+    await grantBalanceToDesk(subjectTrueClient);
+    await grantBalanceToDesk(subjectFalseClient);
+
+    // Both subjects execute cold first proofs on the SAME rung 3 ($1,000) with identical storage & calldata shape.
+    const { summary: cTrueCold, record: cTrueColdRec } = await executeProveBalance({
+      series: 'controlled_same_rung',
+      label: 'live_controlled_true_cold_rung3',
+      step: 'BalanceProofDesk.proveBalance (controlled true, rung 3, cold)',
+      subject: subjectTrueClient,
+      subjectRole: 'subjectTrue',
+      verifier: freshVerifierTrue,
+      verifierRole: 'freshVerifierTrue',
+      rung: LIVE_CONTROLLED_RUNG,
       expectedResult: true,
     });
-    const fRun = await executeProveBalance({
-      series: 'alternating_subject_repeats',
-      label: 'live_false_rung6',
-      step: 'BalanceProofDesk.proveBalance (false, rung 6)',
-      subject: alice,
-      subjectRole: 'primary',
-      verifier: verifier2Address,
-      verifierRole: 'verifier2',
-      rung: 6,
+
+    const { summary: cFalseCold, record: cFalseColdRec } = await executeProveBalance({
+      series: 'controlled_same_rung',
+      label: 'live_controlled_false_cold_rung3',
+      step: 'BalanceProofDesk.proveBalance (controlled false, rung 3, cold)',
+      subject: subjectFalseClient,
+      subjectRole: 'subjectFalse',
+      verifier: freshVerifierFalse,
+      verifierRole: 'freshVerifierFalse',
+      rung: LIVE_CONTROLLED_RUNG,
       expectedResult: false,
     });
-    const delta = tRun.gasUsed - fRun.gasUsed;
+
+    const coldDelta = cTrueCold.gasUsed - cFalseCold.gasUsed;
+    const coldExecDelta = cTrueColdRec.executionGas - cFalseColdRec.executionGas;
+    const identicalLogCount = cTrueCold.logCount === cFalseCold.logCount;
+    const identicalRawLogBytes = cTrueCold.rawLogBytes === cFalseCold.rawLogBytes;
+    const identicalCalldataBytes = cTrueCold.calldataBytes === cFalseCold.calldataBytes;
+    const identicalEventTopicsShape = cTrueCold.eventTopicsShape === cFalseCold.eventTopicsShape;
+    const distinctBlindedHandles = cTrueCold.answerHandle.toLowerCase() !== cFalseCold.answerHandle.toLowerCase();
+    const isZeroDelta = coldDelta === 0;
+
     proveSideChannel = {
       runs: proveRuns,
-      alternatingComparison: {
-        firstTrueGas: tRun.gasUsed,
-        firstFalseGas: fRun.gasUsed,
-        coldFirstTrueMinusSecondFalseGas: delta,
-        warmSlotPairs: [],
+      alternatingComparison: null,
+      controlledSameRungComparison: {
+        rung: LIVE_CONTROLLED_RUNG,
+        subjectTrueAddress: subjectTrueAccount.address,
+        subjectFalseAddress: subjectFalseAccount.address,
+        subjectTrueVerifiedBalance: formatUnits(subjectTrueVerified, DECIMALS),
+        subjectFalseVerifiedBalance: formatUnits(subjectFalseVerified, DECIMALS),
+        coldTrueGas: cTrueCold.gasUsed,
+        coldFalseGas: cFalseCold.gasUsed,
+        coldDeltaTrueMinusFalse: coldDelta,
+        coldTrueExecutionGas: cTrueColdRec.executionGas,
+        coldFalseExecutionGas: cFalseColdRec.executionGas,
+        coldExecutionDeltaTrueMinusFalse: coldExecDelta,
+        warmTrueGas: null,
+        warmFalseGas: null,
+        warmDeltaTrueMinusFalse: null,
+        identicalLogCount,
+        identicalRawLogBytes,
+        identicalCalldataBytes,
+        identicalEventTopicsShape,
+        distinctBlindedHandles,
       },
-      controlledSameRungComparison: null,
       repeatsSkippedReason:
         'Live BSC Testnet cannot fast-forward the 24h per-(subject, verifier) cooldown; controlled warm repeats are measured in bench:local.',
-      analysis: `Observed delta between first proof (rung 0, true: ${tRun.gasUsed} gas) and second proof (rung 6, false: ${fRun.gasUsed} gas) is ${delta} gas, reflecting first-use cold storage slots on Proof #1 and public rung dispatch.`,
-      observableOnBscScan:
-        'Cold-vs-warm storage slot gas delta between proof #1 and proof #2 is visible on BscScan, reflecting public proof history rather than the encrypted boolean answer.',
+      analysis: isZeroDelta
+        ? `Live BSC Testnet (chain 97) controlled same-rung (rung ${LIVE_CONTROLLED_RUNG} = $1,000) true vs false cold proofs produced an EXACT 0-gas delta (${cTrueCold.gasUsed} vs ${cFalseCold.gasUsed} gas; execution gas ${cTrueColdRec.executionGas} vs ${cFalseColdRec.executionGas}), confirming that production FHEVMExecutor does not leak the encrypted boolean answer via gasUsed. Shape checks: identical logCount (${cTrueCold.logCount}), rawLogBytes (${cTrueCold.rawLogBytes}), calldataBytes (${cTrueCold.calldataBytes}), eventTopicsShape (${identicalEventTopicsShape}), distinctBlindedHandles (${distinctBlindedHandles}).`
+        : `Live BSC Testnet (chain 97) controlled same-rung (rung ${LIVE_CONTROLLED_RUNG} = $1,000) true vs false cold proofs produced a NONZERO gas delta: true = ${cTrueCold.gasUsed} gas (exec ${cTrueColdRec.executionGas}), false = ${cFalseCold.gasUsed} gas (exec ${cFalseColdRec.executionGas}), exact delta (true - false) = ${coldDelta} gas (execution delta = ${coldExecDelta} gas). Shape checks: identicalLogCount=${identicalLogCount}, identicalRawLogBytes=${identicalRawLogBytes}, identicalCalldataBytes=${identicalCalldataBytes}, identicalEventTopicsShape=${identicalEventTopicsShape}, distinctBlindedHandles=${distinctBlindedHandles}.`,
+      observableOnBscScan: isZeroDelta
+        ? 'No observable leak of the encrypted true/false result bit on BscScan: live chain 97 gasUsed, executionGas, logCount, rawLogBytes, calldataBytes, and event topics are 100% identical between true and false on the same rung and cold storage state.'
+        : `HONEST FINDING: A nonzero live gasUsed delta of ${coldDelta} gas (execution delta ${coldExecDelta} gas) was observed between true and false on chain 97 despite identical rung and cold storage shape; investigate live FHEVMExecutor / host contract gas paths before claiming constant-gas uniformity.`,
     };
   }
 
@@ -1664,6 +2149,9 @@ async function main() {
     .map((t) => t.hcu.depthHcu)
     .filter((v): v is number => typeof v === 'number');
 
+  const totalGasUsed = transactions.reduce((acc, t) => acc + t.gasUsed, 0);
+  const totalCostWei = transactions.reduce((acc, t) => acc + BigInt(t.txCostWei), 0n);
+
   const deterministicRows: DeterministicRow[] = transactions.map((t) => ({
     scenario: t.scenario,
     step: t.step,
@@ -1702,6 +2190,8 @@ async function main() {
       },
       packages: loadPackageVersions(),
       timingNote,
+      liveGasPriceWei: liveGasPriceWei !== null ? liveGasPriceWei.toString() : null,
+      liveGasPriceGwei: liveGasPriceWei !== null ? formatUnits(liveGasPriceWei, 9) : null,
       contracts: {
         erc20Baseline: erc20Address,
         cToken: cTokenAddress,
@@ -1716,6 +2206,7 @@ async function main() {
       proveBalance: proveSideChannel,
       decoyIndistinguishability,
     },
+    openClaimZeroTbnbCheck,
     accountantScopingCheck: {
       decryptedReceiptBeforeRevoke: true,
       blockedOnTokenBalanceHandle,
@@ -1723,6 +2214,9 @@ async function main() {
     },
     summary: {
       totalBenchmarkTransactions: transactions.length,
+      totalGasUsed,
+      totalCostWei: totalCostWei.toString(),
+      totalCostTbnb: formatEther(totalCostWei),
       baselineErc20GasUsed: baselineTx.gasUsed,
       sendPrivateGasUsed: sendPrivateTx.gasUsed,
       sendPrivateGasRatioVsErc20: Math.round((sendPrivateTx.gasUsed / baselineTx.gasUsed) * 100) / 100,
@@ -1757,15 +2251,25 @@ async function main() {
         decoyIndistinguishability.allTokenTransferDataLengthsIdentical &&
         decoyIndistinguishability.allTokenTransferHandlesDistinct,
     },
-    whatThisDoesNotMeasure: [
-      'Live Zama testnet relayer / KMS network round-trip latency and queue delays (local wallMs is mock-only).',
-      'Per-block FHE HCU contention when multiple unrelated confidential transactions share a BSC block.',
-      'Public mempool propagation timing, front-running race timing, or validator MEV ordering.',
-      'Live BSC Testnet / Mainnet gas price volatility and priority fee variance.',
-      'Network-layer metadata leaks (RPC provider IP logging, TLS fingerprinting, browser telemetry).',
-      'Off-chain wallet / UI / URL-sharing leaks if a user pastes a claim link into an insecure chat or server log.',
-      'Wrap/unwrap (shield/unshield) timing correlation when a user converts between public USDC and private cUSDC.',
-    ],
+    whatThisDoesNotMeasure: isLocalMock
+      ? [
+          'Live Zama testnet relayer / KMS network round-trip latency and queue delays (local wallMs is mock-only).',
+          'Per-block FHE HCU contention when multiple unrelated confidential transactions share a BSC block.',
+          'Public mempool propagation timing, front-running race timing, or validator MEV ordering.',
+          'Live BSC Testnet / Mainnet gas price volatility and priority fee variance.',
+          'Network-layer metadata leaks (RPC provider IP logging, TLS fingerprinting, browser telemetry).',
+          'Off-chain wallet / UI / URL-sharing leaks if a user pastes a claim link into an insecure chat or server log.',
+          'Wrap/unwrap (shield/unshield) timing correlation when a user converts between public USDC and private cUSDC.',
+        ]
+      : [
+          '24h warm-slot proveBalance repeats on live chain 97 (cannot fast-forward cooldown; measured in bench:local).',
+          'Per-block FHE HCU contention under heavy concurrent mainnet traffic.',
+          'Long-horizon BSC Mainnet gas price / priority fee volatility beyond this run window.',
+          'Public mempool propagation races or validator MEV ordering.',
+          'Network-layer metadata leaks (RPC provider IP logging, TLS fingerprinting, browser telemetry).',
+          'Off-chain wallet / UI / URL-sharing leaks if a user pastes a claim link into an insecure chat or server log.',
+          'Wrap/unwrap (shield/unshield) timing correlation when a user converts between public USDC and private cUSDC.',
+        ],
   };
 
   const jsonAbs = resolve(outputJsonRel);
@@ -1774,17 +2278,28 @@ async function main() {
   writeFileSync(jsonAbs, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
   writeFileSync(mdAbs, renderMarkdown(report), 'utf8');
 
+  if (!isLocalMock) {
+    const webPublicJsonAbs = resolve('web/public/benchmarks/latest-bsc-testnet.json');
+    mkdirSync(dirname(webPublicJsonAbs), { recursive: true });
+    copyFileSync(jsonAbs, webPublicJsonAbs);
+  }
+
   // Concise stdout summary
   console.log(`\n=== ${reportLabel} ===`);
   console.log(`Written JSON: ${outputJsonRel}`);
-  console.log(`Written MD:   ${outputMdRel}\n`);
-  console.log('Step'.padEnd(56) + 'Gas'.padStart(10) + 'Calldata'.padStart(10) + 'Logs'.padStart(6) + 'RawLogB'.padStart(9) + '  AmtLeak  SecIn/Log');
-  console.log('-'.repeat(104));
+  console.log(`Written MD:   ${outputMdRel}`);
+  if (!isLocalMock) {
+    console.log(`Copied JSON:  web/public/benchmarks/latest-bsc-testnet.json`);
+  }
+  console.log('');
+  console.log('Step'.padEnd(56) + 'Gas'.padStart(10) + 'Cost(tBNB)'.padStart(14) + 'Calldata'.padStart(10) + 'Logs'.padStart(6) + 'RawLogB'.padStart(9) + '  AmtLeak  SecIn/Log');
+  console.log('-'.repeat(118));
   for (const t of transactions) {
     const secStr = `${t.exposure.secretOrKeyInInput ? 'Y' : 'N'}/${t.exposure.secretOrKeyInLogs ? 'Y' : 'N'}`;
     console.log(
       t.step.slice(0, 55).padEnd(56) +
         String(t.gasUsed).padStart(10) +
+        t.txCostTbnb.slice(0, 12).padStart(14) +
         String(t.calldataBytes).padStart(10) +
         String(t.logCount).padStart(6) +
         String(t.rawLogBytes).padStart(9) +
@@ -1792,16 +2307,21 @@ async function main() {
     );
   }
   console.log('');
+  console.log(`Total audited gas: ${totalGasUsed.toLocaleString('en-US')} | Total cost: ${report.summary.totalCostTbnb} tBNB`);
   if (proveSideChannel.controlledSameRungComparison) {
     const c = proveSideChannel.controlledSameRungComparison;
     console.log(
-      `proveBalance controlled same-rung (rung ${c.rung}) delta: cold=${c.coldDeltaTrueMinusFalse} gas, warm=${c.warmDeltaTrueMinusFalse} gas`,
+      `proveBalance controlled same-rung (rung ${c.rung}) delta: cold=${c.coldDeltaTrueMinusFalse} gas (exec=${c.coldExecutionDeltaTrueMinusFalse} gas), warm=${c.warmDeltaTrueMinusFalse === null ? 'n/a (24h cooldown)' : `${c.warmDeltaTrueMinusFalse} gas`}`,
     );
   }
+  console.log(`openClaim zero-tBNB verified: ${openClaimZeroTbnbCheck.passed} (before=${openClaimZeroTbnbCheck.nativeBalanceBeforeWei} wei, after=${openClaimZeroTbnbCheck.nativeBalanceAfterWei} wei)`);
   console.log(`decoy indistinguishability all shapes identical: ${report.deterministicSummary.decoyAllShapesIdentical}`);
   console.log(
     `accountant scoping: decryptedReceipt=${report.accountantScopingCheck.decryptedReceiptBeforeRevoke}, blockedTokenBal=${report.accountantScopingCheck.blockedOnTokenBalanceHandle}, blockedAfterRevoke=${report.accountantScopingCheck.blockedAfterRevoke}`,
   );
+  } finally {
+    await sweepEphemeralWallets();
+  }
 }
 
 main().catch((err) => {

@@ -1,6 +1,6 @@
 import fhevmPlugin from '@fhevm/hardhat-plugin-v3';
 import hardhatToolboxViemPlugin from '@nomicfoundation/hardhat-toolbox-viem';
-import { configVariable, defineConfig } from 'hardhat/config';
+import { defineConfig } from 'hardhat/config';
 
 const solidity = {
   version: '0.8.27',
@@ -9,6 +9,16 @@ const solidity = {
     evmVersion: 'cancun',
   },
 };
+
+function resolveBscTestnetAccounts(): string[] {
+  const raw = (process.env.DEPLOYER_PRIVATE_KEY ?? process.env.BSC_TESTNET_PRIVATE_KEY)?.trim();
+  if (!raw) return [];
+  const normalized = raw.startsWith('0x') || raw.startsWith('0X') ? `0x${raw.slice(2)}` : `0x${raw}`;
+  return [normalized];
+}
+
+const bscTestnetRpcUrl =
+  process.env.BSC_TESTNET_RPC_URL?.trim() || 'https://data-seed-prebsc-1-s1.bnbchain.org:8545';
 
 export default defineConfig({
   plugins: [hardhatToolboxViemPlugin, fhevmPlugin],
@@ -27,8 +37,8 @@ export default defineConfig({
       type: 'http',
       chainType: 'l1',
       chainId: 97,
-      url: 'https://data-seed-prebsc-1-s1.bnbchain.org:8545',
-      accounts: [configVariable('BSC_TESTNET_PRIVATE_KEY')],
+      url: bscTestnetRpcUrl,
+      accounts: resolveBscTestnetAccounts(),
     },
   },
 });

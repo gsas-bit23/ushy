@@ -6,6 +6,7 @@ import {
   type Transaction,
   type TransactionReceipt,
   decodeEventLog,
+  formatEther,
   formatUnits,
 } from 'viem';
 
@@ -78,6 +79,7 @@ export interface TxTimingMetrics {
   encryptMs: number | null;
   submitMs: number;
   confirmMs: number;
+  submitToMinedMs: number;
   decryptMs: number | null;
   note: string;
 }
@@ -91,9 +93,14 @@ export interface TxAuditRecord {
   scenario: string;
   step: string;
   txHash: Hex;
+  blockNumber: number;
   from: Address;
   to: Address | null;
   gasUsed: number;
+  effectiveGasPriceWei: string;
+  effectiveGasPriceGwei: string;
+  txCostWei: string;
+  txCostTbnb: string;
   calldataBytes: number;
   calldataZeroBytes: number;
   calldataNonZeroBytes: number;
@@ -323,6 +330,8 @@ export function auditMinedTransaction(params: {
   const intrinsicGas = 21_000 + 4 * cdCounts.zero + 16 * cdCounts.nonZero;
   const gasUsedNum = Number(receipt.gasUsed);
   const executionGas = gasUsedNum - intrinsicGas;
+  const effectiveGasPrice = receipt.effectiveGasPrice ?? tx.gasPrice ?? 0n;
+  const txCostWei = receipt.gasUsed * effectiveGasPrice;
   const inputWords = extractInputWords(inputHex);
 
   const plaintextAmountMatchesSet = new Set<string>();
@@ -457,9 +466,14 @@ export function auditMinedTransaction(params: {
     scenario,
     step,
     txHash: tx.hash,
+    blockNumber: Number(receipt.blockNumber),
     from: tx.from,
     to: tx.to,
     gasUsed: gasUsedNum,
+    effectiveGasPriceWei: effectiveGasPrice.toString(),
+    effectiveGasPriceGwei: formatUnits(effectiveGasPrice, 9),
+    txCostWei: txCostWei.toString(),
+    txCostTbnb: formatEther(txCostWei),
     calldataBytes,
     calldataZeroBytes: cdCounts.zero,
     calldataNonZeroBytes: cdCounts.nonZero,

@@ -19,16 +19,14 @@ npm run bench:local
 
 ### Live BSC Testnet (`chainId 97`) — Pending Deploy
 ```bash
-# Requires Hardhat config variable BSC_TESTNET_PRIVATE_KEY (never hardcoded)
-# plus deployed PocketRouter and BalanceProofDesk addresses on chain 97:
-POCKET_ROUTER_ADDRESS=0x... \
-BALANCE_PROOF_DESK_ADDRESS=0x... \
-CUSDC_TOKEN_ADDRESS=0xbD875FBC6048461f703691793049Da082CeF9e78 \
-ERC20_BASELINE_ADDRESS=0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC \
+# Requires DEPLOYER_PRIVATE_KEY (or fallback BSC_TESTNET_PRIVATE_KEY) in shell env (never hardcoded)
+# plus deployed PocketRouter and BalanceProofDesk addresses (from env or deployments/bscTestnet.json):
 npm run bench:testnet
 ```
-- Runs pre-flight checks (valid EVM addresses, bytecode present on chain 97, non-zero tBNB gas balance, sufficient baseline `USDCMock` balance). If any prerequisite is missing, exits with code `1` without sending any transaction.
-- Writes `benchmarks/latest-bsc-testnet.json` and `benchmarks/latest-bsc-testnet.md`.
+- Runs pre-flight checks (valid EVM addresses, bytecode present on chain 97, live `gasPrice` + total tBNB budget check including deployer gas and 2 fresh proof subjects, sufficient baseline `USDCMock` balance, and initialized deployer `cUSDCMock` handle). If any prerequisite is missing or deployer tBNB is insufficient, exits with code `1` without sending any transaction.
+- Uses `@fhevm/sdk` against the live Zama testnet relayer (`https://relayer.testnet.zama.org`) for encryption and decryption verification; fails honestly on any decryption failure.
+- Runs a **controlled same-rung (`rung = 3`, `$1,000`)** live `proveBalance` check using two fresh in-memory subjects (`subjectTrue` with verified `1,500` cUSDC vs `subjectFalse` with verified `500` cUSDC), both cold first proofs on rung 3, and sweeps leftover subject tBNB back to the deployer in a `finally` block.
+- Writes `benchmarks/latest-bsc-testnet.json`, `benchmarks/latest-bsc-testnet.md`, and copies the JSON to `web/public/benchmarks/latest-bsc-testnet.json`.
 - Never writes or modifies `benchmarks/latest-local-mock.*`.
 
 ---
@@ -42,9 +40,9 @@ All token scenarios use **6 decimals** and distinctive amounts (e.g., `123.45678
 3. **`PocketRouter.sendWithDecoys`** — 3-leg batch (`[0, 234.567891, 0]` cUSDC) sharing one ZK input proof, followed by per-leg log/handle indistinguishability audit.
 4. **Recipient-bound claim link** — `createClaimLink` (`345.678912` cUSDC) + relayed `claimFor` + `reclaimExpired` (on a separate expired `456.789123` cUSDC link).
 5. **Open bearer claim link** — `createOpenClaimLink` (`567.891234` cUSDC) + relayed `claimOpenLink` to a fresh **zero-tBNB** wallet (verified `0` native balance before and after, able to decrypt its `567.891234` cUSDC receipt) + `reclaimExpiredOpenLink` (on a separate expired `678.912345` cUSDC link).
-6. **`BalanceProofDesk.proveBalance`** — Both `>=` (`true`) and `<` (`false`) cases. On local mock (`chainId 31337`), runs:
-   - **Series A (Alternating single-subject repeats):** 6 calls (`true`, `false`, `true`, `false`, `true`, `false`) across 2 full cycles of the 3-slot rolling rate-limit ring buffer (advancing `24h + 5s` between calls).
-   - **Series B (Controlled same-rung comparison):** 2 subjects at identical `rung = 3` (`$1,000`) and identical storage state — both cold (`0` prior proofs) and warm (after `24h + 5s` repeat) — isolating the encrypted boolean result bit from public state transitions.
+6. **`BalanceProofDesk.proveBalance`** — Both `>=` (`true`) and `<` (`false`) cases:
+   - On **local mock (`chainId 31337`)**, runs Series A (6 alternating single-subject repeats across 2 full cycles of the 3-slot rolling rate-limit ring buffer) and Series B (controlled same-rung `rung = 3` comparison across cold and warm states).
+   - On **live BSC Testnet (`chainId 97`)**, runs a **controlled same-rung (`rung = 3`, `$1,000`)** comparison using two fresh in-memory subjects (`subjectTrue` funded via `USDCMock.mint` + `cUSDCMock.wrap` to verified `1,500` cUSDC vs `subjectFalse` verified `500` cUSDC), both cold first proofs on identical rung/storage/calldata shape, sweeping leftover tBNB back to the deployer in a `finally` block.
 7. **Accountant delegation grant + revoke** — `ACL.delegateForUserDecryption` scoped strictly to `PocketRouter`, verified receipt decryption by accountant, verified denial on `cUSDC` token balance handle, then `ACL.revokeDelegationForUserDecryption` and verified post-revoke denial.
 
 ---

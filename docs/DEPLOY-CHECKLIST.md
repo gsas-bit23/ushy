@@ -45,14 +45,19 @@ Never commit `.env` or `.env.local` and never hardcode private keys in scripts o
 ### Root Repo (`/workspace/bnb-privacy-account`)
 | Variable Name | Where Set | Purpose / Placeholder |
 |---|---|---|
-| `BSC_TESTNET_PRIVATE_KEY` | Hardhat config variable (`npx hardhat keystore set BSC_TESTNET_PRIVATE_KEY` or env) | Deployer & primary benchmark signer private key (`<DEPLOYER_TESTNET_KEY>`) |
+| `DEPLOYER_PRIVATE_KEY` | Shell env (primary; 0x prefix optional; falls back to `BSC_TESTNET_PRIVATE_KEY`) | Deployer & primary benchmark signer private key (`<DEPLOYER_TESTNET_KEY>`). If neither is set, `bscTestnet.accounts` is empty so read-only commands still work. |
+| `BSC_TESTNET_PRIVATE_KEY` | Shell env (fallback if `DEPLOYER_PRIVATE_KEY` is unset) | Fallback deployer signer private key (`<DEPLOYER_TESTNET_KEY>`) |
 | `BSC_TESTNET_RPC_URL` | Optional env | Custom BSC Testnet RPC (default: `https://data-seed-prebsc-1-s1.bnbchain.org:8545`) |
 | `CUSDC_TOKEN_ADDRESS` | Env (optional; defaults to Zama cUSDCMock) | `0xbD875FBC6048461f703691793049Da082CeF9e78` |
 | `ERC20_BASELINE_ADDRESS` | Env (optional; defaults to Zama USDCMock) | `0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC` |
-| `POCKET_ROUTER_ADDRESS` | Env (after deploy) | `<DEPLOYED_POCKET_ROUTER_ADDRESS>` |
-| `BALANCE_PROOF_DESK_ADDRESS` | Env (after deploy) | `<DEPLOYED_BALANCE_PROOF_DESK_ADDRESS>` |
+| `POCKET_ROUTER_ADDRESS` | Env (optional if `deployments/bscTestnet.json` exists) | `<DEPLOYED_POCKET_ROUTER_ADDRESS>` |
+| `BALANCE_PROOF_DESK_ADDRESS` | Env (optional if `deployments/bscTestnet.json` exists) | `<DEPLOYED_BALANCE_PROOF_DESK_ADDRESS>` |
+| `BENCH_SUBJECT_TBNB` | Optional env | Override per-subject tBNB funding for live same-rung proof check (default computed from live `gasPrice` with 3x margin, capped at `0.05` tBNB) |
+| `FORCE_REDEPLOY` | Optional env (`1` to override guard) | Required to overwrite an existing `deployments/bscTestnet.json` |
 
 ### Web App (`web/.env.local`)
+`web/src/lib/config.ts` reads `NEXT_PUBLIC_POCKET_ROUTER_ADDRESS` and `NEXT_PUBLIC_BALANCE_PROOF_DESK_ADDRESS` via `process.env` (validated with `viem`'s `isAddress()`), while Zama BSC Testnet addresses (`USDCMock`, `cUSDCMock`, `ACL`) are pinned in `web/src/lib/config.ts`. After running `npm run deploy:bscTestnet`, copy the two deployed addresses from `deployments/bscTestnet.json` (also copied to `web/public/deployments/bscTestnet.json`) into `web/.env.local`:
+
 | Variable Name | Purpose / Placeholder |
 |---|---|
 | `NEXT_PUBLIC_POCKET_ROUTER_ADDRESS` | `<DEPLOYED_POCKET_ROUTER_ADDRESS>` |
@@ -73,12 +78,10 @@ npx tsc --noEmit
 
 ### Step 2 — Deploy `PocketRouter` and `BalanceProofDesk` to BSC Testnet (`chainId 97`)
 ```bash
-# Ensure BSC_TESTNET_PRIVATE_KEY is set via Hardhat keystore or shell env (do not commit)
+# Ensure DEPLOYER_PRIVATE_KEY (or fallback BSC_TESTNET_PRIVATE_KEY) is set in shell env (never commit .env)
 npm run deploy:bscTestnet
 ```
-Record both deployed addresses and transaction hashes immediately:
-- `POCKET_ROUTER_ADDRESS=0x...`
-- `BALANCE_PROOF_DESK_ADDRESS=0x...`
+This automatically writes `deployments/bscTestnet.json` and copies it to `web/public/deployments/bscTestnet.json` (including `chainId`, deployer, contract addresses, deploy tx hashes, block numbers, `gasUsed`, `effectiveGasPrice`, tBNB cost, compiler settings, and timestamp). Re-running refuses to overwrite an existing `deployments/bscTestnet.json` unless `FORCE_REDEPLOY=1`.
 
 ### Step 3 — Verify Source Code on Sourcify (Chain 97)
 Both contracts take a single constructor argument: `token_ = 0xbD875FBC6048461f703691793049Da082CeF9e78` (`cUSDCMock`), compiled with Solc `0.8.27`, optimizer enabled (`runs: 200`), `evmVersion: cancun`.
@@ -92,21 +95,20 @@ npx hardhat verify sourcify --network bscTestnet <DEPLOYED_BALANCE_PROOF_DESK_AD
 
 ### Step 4 — Run Live BSC Testnet Benchmark (`npm run bench:testnet`)
 ```bash
-POCKET_ROUTER_ADDRESS=<DEPLOYED_POCKET_ROUTER_ADDRESS> \
-BALANCE_PROOF_DESK_ADDRESS=<DEPLOYED_BALANCE_PROOF_DESK_ADDRESS> \
-CUSDC_TOKEN_ADDRESS=0xbD875FBC6048461f703691793049Da082CeF9e78 \
-ERC20_BASELINE_ADDRESS=0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC \
+# Reads POCKET_ROUTER_ADDRESS / BALANCE_PROOF_DESK_ADDRESS from env or deployments/bscTestnet.json
 npm run bench:testnet
 ```
-This writes:
+This runs pre-flight tBNB & bytecode checks before sending any transaction, executes all scenarios including the controlled **same-rung (`rung = 3`, `$1,000`)** live `proveBalance` check with two fresh in-memory subjects (`subjectTrue` 1,500 cUSDC vs `subjectFalse` 500 cUSDC), sweeps leftover subject tBNB back to the deployer in a `finally` block, and writes:
 - `benchmarks/latest-bsc-testnet.json`
 - `benchmarks/latest-bsc-testnet.md`
+- `web/public/benchmarks/latest-bsc-testnet.json` (copied automatically after a successful live run)
 
 Verify in the live report:
 - `confidentialTxsWithPlaintextAmountLeak === 0`
 - `baselineTxsWithPlaintextAmountLeak === 1`
-- Check live `proveBalance` true-vs-false `gasUsed` delta on real `FHEVMExecutor` (without local `CleartextDB`).
-- Check live `wallMs`, `encryptMs`, `confirmMs`, and `decryptMs` against Zama testnet relayer (`https://relayer.testnet.zama.org`).
+- Check live same-rung `proveBalance` true-vs-false `gasUsed` delta (`controlledSameRungComparison.coldDeltaTrueMinusFalse`) on real `FHEVMExecutor` (without local `CleartextDB`).
+- Check zero-tBNB relayed `claimOpenLink` recipient decryption (`openClaimZeroTbnbCheck.passed === true`).
+- Check live `submitToMinedMs`, `encryptMs`, `decryptMs`, `effectiveGasPriceGwei`, and `txCostTbnb` against BSC Testnet RPC and Zama testnet relayer (`https://relayer.testnet.zama.org`).
 
 ### Step 5 — Live UI Smoke Test (`web/`)
 ```bash
