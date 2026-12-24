@@ -1,15 +1,15 @@
 'use client';
 
-import { ArrowLeft, ExternalLink, Gift, Shield, Sparkles } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Gift } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { isAddress, type Address } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { useAccount, usePublicClient, useSignTypedData, useWriteContract } from 'wagmi';
-import { LivePulseDot } from '@/components/LivePulseDot';
 import { SealingEnvelope } from '@/components/SealingEnvelope';
 import { StatusBanner } from '@/components/StatusBanner';
+import { TechnicalDetails } from '@/components/TechnicalDetails';
 import { POCKET_ROUTER_ABI } from '@/lib/abis';
 import { parseClaimHash, type ParsedClaimFragment } from '@/lib/claimFragment';
 import {
@@ -106,7 +106,7 @@ export default function ClaimPage() {
     const fragment = hashIdx >= 0 ? trimmed.slice(hashIdx) : trimmed;
     const result = parseClaimHash(fragment);
     if (!result) {
-      setError('That does not look like a valid Ushy claim link.');
+      setError('That does not look like a valid claim link.');
       return;
     }
     setParsed(result);
@@ -123,7 +123,7 @@ export default function ClaimPage() {
       return;
     }
     if (!onBscTestnet || !address) {
-      setError('Connect your wallet on BSC Testnet to claim directly.');
+      setError('Connect your wallet on BSC Testnet to claim.');
       return;
     }
 
@@ -138,7 +138,7 @@ export default function ClaimPage() {
       } as const;
 
       if (parsed.type === 'open') {
-        setBusy('Signing claim authorization locally with the link key…');
+        setBusy('Signing claim…');
         const ephemeralAccount = privateKeyToAccount(parsed.ephemeralKey);
         const signature = await ephemeralAccount.signTypedData({
           domain,
@@ -151,7 +151,7 @@ export default function ClaimPage() {
           },
         });
 
-        setBusy('Confirm claim transaction in your wallet…');
+        setBusy('Confirm in your wallet…');
         const hash = await writeContractAsync({
           address: routerAddress,
           abi: POCKET_ROUTER_ABI,
@@ -160,11 +160,11 @@ export default function ClaimPage() {
           chainId: BSC_TESTNET_CHAIN_ID,
         });
 
-        setBusy('Waiting for confirmation…');
+        setBusy('Depositing…');
         await publicClient.waitForTransactionReceipt({ hash });
         setTxHash(hash);
       } else {
-        setBusy('Reading your claim nonce…');
+        setBusy('Preparing claim…');
         const nonce = await publicClient.readContract({
           address: routerAddress,
           abi: POCKET_ROUTER_ABI,
@@ -172,7 +172,7 @@ export default function ClaimPage() {
           args: [address],
         });
 
-        setBusy('Sign the claim request in your wallet…');
+        setBusy('Sign in your wallet…');
         const signature = await signTypedDataAsync({
           domain,
           types: BOUND_CLAIM_EIP712_TYPES,
@@ -186,7 +186,7 @@ export default function ClaimPage() {
           },
         });
 
-        setBusy('Confirm claim transaction in your wallet…');
+        setBusy('Confirm in your wallet…');
         const hash = await writeContractAsync({
           address: routerAddress,
           abi: POCKET_ROUTER_ABI,
@@ -195,7 +195,7 @@ export default function ClaimPage() {
           chainId: BSC_TESTNET_CHAIN_ID,
         });
 
-        setBusy('Waiting for confirmation…');
+        setBusy('Depositing…');
         await publicClient.waitForTransactionReceipt({ hash });
         setTxHash(hash);
       }
@@ -211,11 +211,11 @@ export default function ClaimPage() {
     setTxHash(null);
 
     if (!parsed || parsed.type !== 'open') {
-      setError('Gasless relay currently supports Open Claim Links.');
+      setError('No-gas claiming is available for open claim links.');
       return;
     }
     if (!RELAYER_API_URL || !routerAddress || !publicClient) {
-      setError('Free gasless relay activates after BSC Testnet deployment.');
+      setError('No-gas claiming is not enabled yet.');
       return;
     }
     const targetRecipient = relayRecipient.trim() || address || '';
@@ -229,7 +229,7 @@ export default function ClaimPage() {
       const deadline = block.timestamp + 600n;
       const ephemeralAccount = privateKeyToAccount(parsed.ephemeralKey);
 
-      setBusy('Signing payout authorization locally (key stays in browser)…');
+      setBusy('Signing claim…');
       const signature = await ephemeralAccount.signTypedData({
         domain: {
           name: 'PocketRouter',
@@ -246,7 +246,7 @@ export default function ClaimPage() {
         },
       });
 
-      setBusy('Submitting signed claim to gasless relayer…');
+      setBusy('Claiming…');
       const response = await fetch(`${RELAYER_API_URL.replace(/\/$/, '')}/claim-open`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -272,12 +272,21 @@ export default function ClaimPage() {
     }
   }, [parsed, routerAddress, publicClient, relayRecipient, address]);
 
-  const directDisabled = !routerAddress || !onBscTestnet || Boolean(busy) || openStatus?.claimed || openStatus?.reclaimed;
+  const directDisabled =
+    !routerAddress || !onBscTestnet || Boolean(busy) || openStatus?.claimed || openStatus?.reclaimed;
   const relayDisabled = !RELAYER_API_URL || !routerAddress || Boolean(busy) || parsed?.type !== 'open';
 
+  const statusText = openStatus
+    ? openStatus.claimed
+      ? 'Already claimed'
+      : openStatus.reclaimed
+        ? 'Returned to sender'
+        : 'Ready to claim'
+    : 'Ready to claim';
+
   return (
-    <div className="space-y-7">
-      <div className="flex items-center justify-between">
+    <div className="mx-auto max-w-xl space-y-6">
+      <div>
         <Link
           href="/send"
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted transition hover:text-ink"
@@ -288,33 +297,13 @@ export default function ClaimPage() {
       </div>
 
       <section>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sage">Claim</p>
-          {routerAddress && (
-            <span className="inline-flex items-center rounded-full border border-border-soft bg-surface px-2.5 py-0.5 text-[11px] font-medium text-ink-muted">
-              <LivePulseDot tone="bright" label="BSC Testnet" />
-            </span>
-          )}
-        </div>
-        <h1 className="mt-1.5 text-3xl font-semibold tracking-[-0.035em] text-ink sm:text-4xl">
-          Receive a private link
+        <h1 className="text-3xl font-semibold tracking-[-0.035em] text-ink sm:text-4xl">
+          Claim money
         </h1>
-        <p className="mt-1.5 max-w-xl text-sm text-ink-muted">
-          Your browser reads the secret directly from the <code className="font-mono">#</code> portion of the link.
-          It is never sent to a server.
+        <p className="mt-1.5 text-sm text-ink-muted">
+          Deposit a private payment link into your account.
         </p>
       </section>
-
-      <StatusBanner tone="info">
-        <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
-          <Shield className="h-3.5 w-3.5 text-sage" />
-          100% in-browser secret handling
-        </span>
-        <p className="mt-0.5 text-xs">
-          URL fragments after <code className="font-mono">#</code> stay strictly inside your browser tab and are never
-          included in web requests or logs.
-        </p>
-      </StatusBanner>
 
       <AnimatePresence mode="wait" initial={false}>
         {!parsed ? (
@@ -324,25 +313,25 @@ export default function ClaimPage() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.22 }}
-            className="space-y-4 rounded-[28px] border border-border-soft bg-surface p-6 shadow-2xs sm:p-8"
+            className="space-y-5 rounded-[28px] border border-border-soft bg-surface p-6 shadow-2xs sm:p-8"
           >
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-sage-soft text-sage-dark">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-sage-soft text-sage-dark">
                 <Gift className="h-5 w-5" />
               </div>
               <div>
                 <h2 className="text-base font-semibold text-ink">Paste a claim link</h2>
-                <p className="text-xs text-ink-muted">
-                  Or simply open a full Ushy claim URL directly in your browser.
-                </p>
+                <p className="text-xs text-ink-muted">Or open a claim URL directly in your browser.</p>
               </div>
             </div>
+
             <div className="flex flex-col gap-3 sm:flex-row">
               <input
                 type="text"
                 value={manualPaste}
                 onChange={(e) => setManualPaste(e.target.value)}
-                placeholder="https://…/claim#type=open&id=0&k=0x…"
+                placeholder="Paste claim link"
+                aria-label="Claim link"
                 className="flex-1 rounded-2xl border border-border-soft bg-canvas px-4 py-3.5 font-mono text-xs text-ink placeholder:text-ink-muted/60 focus:border-ink/40 focus:outline-none"
               />
               <motion.button
@@ -353,9 +342,16 @@ export default function ClaimPage() {
                 onClick={handleLoadPastedLink}
                 className="rounded-full bg-obsidian px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-ink/85"
               >
-                Load Link
+                Open link
               </motion.button>
             </div>
+
+            <TechnicalDetails>
+              <p>
+                Claim secrets stay in the URL # fragment inside your browser tab and are never sent to a server or
+                logged.
+              </p>
+            </TechnicalDetails>
           </motion.section>
         ) : (
           <motion.section
@@ -364,55 +360,40 @@ export default function ClaimPage() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6 }}
             transition={TACTILE_SPRING}
-            className="space-y-5 rounded-[28px] border border-border-soft bg-surface p-6 shadow-2xs sm:p-8"
+            className="space-y-6 rounded-[28px] border border-border-soft bg-surface p-6 shadow-2xs sm:p-8"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <SealingEnvelope
-                mode="reveal"
-                label={parsed.type === 'open' ? 'Open Bearer Claim Link' : 'Recipient-Bound Claim Link'}
-                sublabel={`Link #${parsed.type === 'open' ? parsed.openLinkId.toString() : parsed.linkId.toString()} · Secret verified locally in browser`}
-              />
-
-              {derivedClaimSigner && (
-                <div className="text-right">
-                  <p className="text-[11px] text-ink-muted">Verified link signer</p>
-                  <p className="font-mono text-xs text-ink">{shortAddress(derivedClaimSigner)}</p>
-                </div>
-              )}
-            </div>
+            <SealingEnvelope
+              mode="reveal"
+              label={parsed.type === 'open' ? 'Private payment link' : 'Personal payment link'}
+              sublabel={statusText}
+            />
 
             {openStatus && (
               <motion.div
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.2 }}
-                className="grid gap-3 rounded-2xl border border-border-soft bg-canvas p-4 text-xs sm:grid-cols-3"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-soft bg-canvas px-4 py-3.5 text-xs"
               >
                 <div>
-                  <span className="text-ink-muted">Sender</span>
-                  <p className="mt-0.5 font-mono text-ink">{shortAddress(openStatus.sender)}</p>
-                </div>
-                <div>
                   <span className="text-ink-muted">Status</span>
-                  <p className="mt-0.5 font-semibold text-ink">
-                    {openStatus.claimed ? 'Already claimed' : openStatus.reclaimed ? 'Reclaimed' : 'Ready to claim'}
-                  </p>
+                  <p className="mt-0.5 font-semibold text-ink">{statusText}</p>
                 </div>
-                <div>
+                <div className="sm:text-right">
                   <span className="text-ink-muted">Expires</span>
-                  <p className="mt-0.5 text-ink">
+                  <p className="mt-0.5 font-medium text-ink">
                     {new Date(Number(openStatus.expiresAt) * 1000).toLocaleString()}
                   </p>
                 </div>
               </motion.div>
             )}
 
-            {/* Claim mode toggle: Direct vs Gasless Relay */}
-            <div className="grid grid-cols-2 gap-1.5 rounded-full bg-surface-muted p-1">
+            {/* Claim mode toggle */}
+            <div className="grid grid-cols-2 rounded-full bg-surface-muted p-1">
               <button
                 type="button"
                 onClick={() => setClaimMode('direct')}
-                className={`relative rounded-full py-2 text-xs font-semibold transition-colors ${
+                className={`relative rounded-full py-2.5 text-xs font-semibold transition-colors sm:text-sm ${
                   claimMode === 'direct' ? 'text-ink' : 'text-ink-muted hover:text-ink'
                 }`}
               >
@@ -424,12 +405,12 @@ export default function ClaimPage() {
                     aria-hidden="true"
                   />
                 )}
-                <span className="relative z-10">Direct Claim (your wallet)</span>
+                <span className="relative z-10">To my wallet</span>
               </button>
               <button
                 type="button"
                 onClick={() => setClaimMode('relay')}
-                className={`relative inline-flex items-center justify-center gap-1 rounded-full py-2 text-xs font-semibold transition-colors ${
+                className={`relative rounded-full py-2.5 text-xs font-semibold transition-colors sm:text-sm ${
                   claimMode === 'relay' ? 'text-ink' : 'text-ink-muted hover:text-ink'
                 }`}
               >
@@ -441,16 +422,28 @@ export default function ClaimPage() {
                     aria-hidden="true"
                   />
                 )}
-                <Sparkles className="relative z-10 h-3.5 w-3.5" />
-                <span className="relative z-10">Zero-tBNB Relay</span>
+                <span className="relative z-10">No-gas claim</span>
               </button>
             </div>
 
             {claimMode === 'direct' ? (
-              <div className="space-y-3">
+              <div className="space-y-4">
+                {!isConnected && (
+                  <StatusBanner tone="info" title="Sign in to claim">
+                    Select <strong>Connect Wallet</strong> in the top right to deposit into your private balance.
+                  </StatusBanner>
+                )}
+
+                {isConnected && !onBscTestnet && (
+                  <StatusBanner tone="honest" title="Switch to BSC Testnet">
+                    Tap <strong>Switch to BSC Testnet</strong> in the header to claim.
+                  </StatusBanner>
+                )}
+
                 <p className="text-xs leading-relaxed text-ink-muted">
-                  Funds go straight into your connected wallet&apos;s private pocket. The amount stays hidden on BscScan.
+                  Deposits directly into your private balance. The amount stays hidden.
                 </p>
+
                 <motion.button
                   type="button"
                   whileHover={!directDisabled ? { y: -1 } : undefined}
@@ -460,22 +453,19 @@ export default function ClaimPage() {
                   disabled={directDisabled}
                   className="w-full rounded-full bg-obsidian py-3.5 text-sm font-semibold text-white transition-colors hover:bg-ink/85 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {busy ? busy : 'Claim to My Private Pocket'}
+                  {busy ? busy : 'Claim money'}
                 </motion.button>
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-4">
                 {!RELAYER_API_URL && (
-                  <StatusBanner tone="honest">
-                    Free gasless relay activates after BSC Testnet deployment — direct claim works as soon as contracts
-                    are live.
-                  </StatusBanner>
+                  <p className="text-xs leading-relaxed text-ink-muted">
+                    No-gas claiming is not enabled yet. Use <strong>To my wallet</strong> instead.
+                  </p>
                 )}
 
                 <label className="block">
-                  <span className="text-xs font-medium text-ink-muted">
-                    Destination wallet address (no tBNB needed)
-                  </span>
+                  <span className="text-xs font-medium text-ink-muted">Destination address</span>
                   <input
                     type="text"
                     value={relayRecipient}
@@ -494,16 +484,42 @@ export default function ClaimPage() {
                   disabled={relayDisabled}
                   className="w-full rounded-full bg-obsidian py-3.5 text-sm font-semibold text-white transition-colors hover:bg-ink/85 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {busy ? busy : 'Claim Gaslessly via Relay'}
+                  {busy ? busy : 'Claim without gas'}
                 </motion.button>
               </div>
             )}
 
             {!routerAddress && (
               <p className="text-xs text-ink-muted">
-                Link parsed locally. On-chain claiming will unlock once Ushy&apos;s BSC Testnet contracts are deployed.
+                Link loaded. Claiming activates once BSC Testnet contracts are live.
               </p>
             )}
+
+            <TechnicalDetails
+              rows={[
+                {
+                  label: 'Link type',
+                  value: parsed.type === 'open' ? 'Open bearer link' : 'Recipient-bound link',
+                },
+                {
+                  label: 'Link ID',
+                  value: `#${parsed.type === 'open' ? parsed.openLinkId.toString() : parsed.linkId.toString()}`,
+                  mono: true,
+                },
+                ...(derivedClaimSigner
+                  ? [{ label: 'Link signer', value: shortAddress(derivedClaimSigner), mono: true }]
+                  : []),
+                ...(openStatus
+                  ? [{ label: 'Sender', value: shortAddress(openStatus.sender), mono: true }]
+                  : []),
+                { label: 'Network', value: 'BSC Testnet (Chain 97)' },
+              ]}
+            >
+              <p>
+                The claiming secret is read strictly from the URL # fragment inside your browser and is never sent to
+                a server.
+              </p>
+            </TechnicalDetails>
           </motion.section>
         )}
       </AnimatePresence>
@@ -512,14 +528,14 @@ export default function ClaimPage() {
 
       {txHash && (
         <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={TACTILE_SPRING}>
-          <StatusBanner tone="success" title="Claimed into your private pocket">
+          <StatusBanner tone="success" title="Money claimed">
             <a
               href={`${BSCSCAN_TESTNET_URL}/tx/${txHash}`}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1 underline"
             >
-              <span>View transaction on BscScan</span>
+              <span>View on BscScan</span>
               <ExternalLink className="h-3 w-3" />
             </a>
           </StatusBanner>

@@ -3,8 +3,8 @@
 import { ArrowRight, Eye, Lock, ShieldCheck, Shuffle } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
 import type { LandingBenchmarkSummary } from './benchmarkData';
+import { VaultOrbitCanvas } from './VaultOrbitCanvas';
 
 const EXPO_OUT = [0.16, 1, 0.3, 1] as const;
 
@@ -16,40 +16,6 @@ const PILL_SPRING = {
 
 export function VaultTilesBand({ data }: { data: LandingBenchmarkSummary }) {
   const prefersReducedMotion = useReducedMotion();
-  const stageRef = useRef<HTMLDivElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [inViewport, setInViewport] = useState(false);
-
-  useEffect(() => {
-    const el = stageRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') {
-      setInViewport(true);
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        setInViewport(Boolean(entries[0]?.isIntersecting));
-      },
-      { threshold: 0.15 },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-    if (inViewport && !prefersReducedMotion) {
-      const playPromise = video.play();
-      if (playPromise && typeof playPromise.catch === 'function') {
-        playPromise.catch(() => {
-          // Autoplay blocked; poster stays visible
-        });
-      }
-    } else {
-      video.pause();
-    }
-  }, [inViewport, prefersReducedMotion]);
 
   const highlights = [
     {
@@ -131,8 +97,8 @@ export function VaultTilesBand({ data }: { data: LandingBenchmarkSummary }) {
             </div>
           </motion.div>
 
-          {/* Right seamlessly masked 3D brushed-titanium tile loop */}
-          <div ref={stageRef} className="flex items-center justify-center lg:col-span-6">
+          {/* Right seamlessly masked 3D obsidian orbital stage */}
+          <div className="flex items-center justify-center lg:col-span-6">
             <div
               className="relative aspect-square w-full max-w-[520px] bg-[#09090B]"
               style={{
@@ -140,29 +106,7 @@ export function VaultTilesBand({ data }: { data: LandingBenchmarkSummary }) {
                 WebkitMaskImage: 'radial-gradient(circle at center, black 54%, transparent 96%)',
               }}
             >
-              {prefersReducedMotion ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src="/media/vault-tiles.webp"
-                  alt="3D brushed titanium vault tiles with the Ushy folded pocket mark"
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <video
-                  ref={videoRef}
-                  poster="/media/vault-tiles.webp"
-                  autoPlay
-                  muted
-                  loop
-                  playsInline
-                  preload="metadata"
-                  aria-label="3D brushed titanium vault tiles looping smoothly"
-                  className="h-full w-full object-cover"
-                >
-                  <source src="/media/vault-tiles.webm" type="video/webm" />
-                  <source src="/media/vault-tiles.mp4" type="video/mp4" />
-                </video>
-              )}
+              <VaultOrbitCanvas className="h-full w-full" />
             </div>
           </div>
         </div>
