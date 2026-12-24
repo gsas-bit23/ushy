@@ -212,6 +212,26 @@ export function VaultFieldCanvas({ className = '' }: { className?: string }) {
         const extrudeStepX = (-1.05 - localTiltX * 0.55) * tok.z * scaleFactor;
         const extrudeStepY = (1.55 - localTiltY * 0.45) * tok.z * scaleFactor;
 
+        // Keep every extruded token (incl. stacked slices + ground shadow) inside the
+        // canvas and clear of the caption strip along the bottom edge, even at
+        // drift + pointer-parallax extremes. Clamp instead of clipping.
+        const shapeHalfW = tok.kind === 'bar' ? r : r;
+        const shapeHalfH = (tok.kind === 'bar' ? bh * 0.56 : r) * squashY;
+        const extX = extrudeStepX * (tok.slices + 2);
+        const extY = Math.max(0, extrudeStepY) * (tok.slices + 2.5);
+        const boundX = Math.abs(Math.cos(rot)) * shapeHalfW + Math.abs(Math.sin(rot)) * shapeHalfH + 6;
+        const boundTop = Math.abs(Math.sin(rot)) * shapeHalfW + Math.abs(Math.cos(rot)) * shapeHalfH + 8;
+        const boundBottom = boundTop + extY;
+        const boundLeft = boundX + Math.max(0, -extX);
+        const boundRight = boundX + Math.max(0, extX);
+        const captionReserve = width < 520 ? 74 : 50; // caption strip (py-3 + 11px text) + breathing room
+        const minCx = boundLeft;
+        const maxCx = width - boundRight;
+        const minCy = boundTop;
+        const maxCy = height - captionReserve - boundBottom;
+        cx = maxCx > minCx ? Math.min(maxCx, Math.max(minCx, cx)) : width / 2;
+        cy = maxCy > minCy ? Math.min(maxCy, Math.max(minCy, cy)) : (minCy + Math.max(minCy, height - captionReserve)) / 2;
+
         ctx.save();
         ctx.translate(cx, cy);
 

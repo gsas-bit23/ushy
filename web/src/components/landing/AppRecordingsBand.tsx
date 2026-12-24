@@ -157,7 +157,7 @@ export function AppRecordingsBand() {
               Live Product Capture
             </p>
             <h2 className="mt-3.5 text-3xl font-semibold tracking-[-0.04em] leading-[1.04] text-[#09090B] sm:text-5xl">
-              See it work. Real app, 60 fps.
+              See it work. Real app, <span className="whitespace-nowrap">60&nbsp;fps.</span>
             </h2>
           </div>
 
