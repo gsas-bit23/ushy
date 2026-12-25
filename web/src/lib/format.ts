@@ -79,6 +79,18 @@ export function friendlyError(err: unknown): string {
   if (/DeadlineNotReached/i.test(raw)) {
     return 'Wait until the 1-hour batch window ends before cancelling.';
   }
+  if (/BatchNotExecuting/i.test(raw)) {
+    return 'This batch was already paid out by someone else.';
+  }
+  if (/BatchNotOpen/i.test(raw)) {
+    return 'This batch has already moved on. Refresh to see the new open batch.';
+  }
+  if (/BatchCanExecute/i.test(raw)) {
+    return 'This batch has enough people to start instead of cancelling.';
+  }
+  if (/BatchNotCancelled/i.test(raw)) {
+    return 'This batch is not cancelled, so it cannot be reclaimed.';
+  }
   if (raw.length > 180) {
     return `${raw.slice(0, 177)}…`;
   }

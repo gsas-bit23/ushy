@@ -1,0 +1,56 @@
+{
+  "chainId": 97,
+  "network": "bscTestnet",
+  "contract": "FixedExitBatcher",
+  "address": "0xb8e9a2464a90de8a2396998e3720cdbb56a33da8",
+  "constructorArgs": {
+    "cToken": "0xbD875FBC6048461f703691793049Da082CeF9e78"
+  },
+  "deployer": "0x6f9ac937d6621226943fd3bb9a5b7e33ec81a616",
+  "txHash": "0x96d3af65ea778573224152d88b3375afb44b416cff3f343a150be29a9c94964c",
+  "blockNumber": 150578248,
+  "txType": "legacy",
+  "gasUsed": 3065394,
+  "gasLimit": 4079974,
+  "effectiveGasPriceWei": "200000000",
+  "effectiveGasPriceGwei": "0.2",
+  "costWei": "613078800000000",
+  "costTbnb": "0.0006130788",
+  "deployerBalanceBeforeTbnb": "0.0730758236025",
+  "deployerBalanceAfterTbnb": "0.0724627448025",
+  "sourcify": {
+    "status": "exact_match",
+    "creationMatch": "exact_match",
+    "runtimeMatch": "exact_match",
+    "url": "https://sourcify.dev/server/repo-ui/97/0xb8e9a2464a90de8a2396998e3720cdbb56a33da8"
+  },
+  "onchainReads": {
+    "BUCKET_0_DENOM": "10000000",
+    "BUCKET_1_DENOM": "100000000",
+    "BUCKET_2_DENOM": "500000000",
+    "cToken": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+    "underlying": "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
+    "wrapperRate": "1",
+    "BATCH_THRESHOLD": "4",
+    "currentBatchId": { "0": "0", "1": "0", "2": "0" }
+  },
+  "liveSmokeTest": {
+    "note": "Deployer joined and left the $10 bucket twice on BSC Testnet. No full execute/finalize was run live; that path is covered by local Hardhat fhEVM mock tests. Batch left empty (0 participants).",
+    "runs": [
+      {
+        "approve": "0x5be4d5aca00333d3591e61ad1ac79cdbb554d80233fb19fb624066fa29a84523",
+        "wrap10USDC": "0x2814cb512c293845db09ac69b687bf62827d20784233cf733f057ba388fc6d46",
+        "setOperator": "0x159f25f357d458cee867a1002fdec5ad93eaf23cf39532b4e030d029250ba523",
+        "join": "0xd602e64c90cc5ca82da210e6a6ef88827919f43a92835f8e25396717da9e0511",
+        "leave": "0xed0ed4d1b8cccff53da405e911ea74f3671b3593647b05dc5972ad377ea5cc91"
+      },
+      {
+        "approve": "0x5b73a15f48cf214c1bc49e4341906905e519e20544878391bf76f456d2ee1ba2",
+        "wrap10USDC": "0xadc346e1e7b2a654b54a0013683d89aa3e8b2759c9f1a8283c0d24092de566ee",
+        "join": "0x301260aedb927e3a5d314e5b16537c2b40b27a0b3871cf71091fbfaa67a66ad0",
+        "leave": "0xb56e6498a1dabe08589fa693b291f5de7935c2ad3cdf58b8bf6bb07a8eb533e9"
+      }
+    ],
+    "deployerBalanceAfterSmokeTbnb": "0.0715998020025"
+  }
+}

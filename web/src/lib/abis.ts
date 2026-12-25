@@ -1766,6 +1766,195 @@ export const ZAMA_ACL_ABI = [
 
 export const FIXED_EXIT_BATCHER_ABI = [
   {
+    type: "error",
+    name: "AccountingMismatch",
+    inputs: [
+      { name: "expectedTotal", type: "uint256" },
+      { name: "cleartextTotal", type: "uint256" },
+    ],
+  },
+  {
+    type: "error",
+    name: "AlreadyReclaimed",
+    inputs: [
+      { name: "bucketId", type: "uint8" },
+      { name: "batchId", type: "uint256" },
+      { name: "account", type: "address" },
+    ],
+  },
+  {
+    type: "error",
+    name: "BatchCanExecute",
+    inputs: [
+      { name: "bucketId", type: "uint8" },
+      { name: "batchId", type: "uint256" },
+    ],
+  },
+  {
+    type: "error",
+    name: "BatchFull",
+    inputs: [
+      { name: "bucketId", type: "uint8" },
+      { name: "batchId", type: "uint256" },
+    ],
+  },
+  {
+    type: "error",
+    name: "BatchNotCancelled",
+    inputs: [
+      { name: "bucketId", type: "uint8" },
+      { name: "batchId", type: "uint256" },
+    ],
+  },
+  {
+    type: "error",
+    name: "BatchNotExecuting",
+    inputs: [
+      { name: "bucketId", type: "uint8" },
+      { name: "batchId", type: "uint256" },
+    ],
+  },
+  {
+    type: "error",
+    name: "BatchNotOpen",
+    inputs: [
+      { name: "bucketId", type: "uint8" },
+      { name: "batchId", type: "uint256" },
+    ],
+  },
+  {
+    type: "error",
+    name: "BatchNotReady",
+    inputs: [
+      { name: "bucketId", type: "uint8" },
+      { name: "batchId", type: "uint256" },
+    ],
+  },
+  {
+    type: "error",
+    name: "DeadlineNotReached",
+    inputs: [
+      { name: "bucketId", type: "uint8" },
+      { name: "batchId", type: "uint256" },
+      { name: "deadline", type: "uint64" },
+    ],
+  },
+  {
+    type: "error",
+    name: "DuplicateJoiner",
+    inputs: [
+      { name: "bucketId", type: "uint8" },
+      { name: "batchId", type: "uint256" },
+      { name: "joiner", type: "address" },
+    ],
+  },
+  {
+    type: "error",
+    name: "InsufficientUnwrappedFunds",
+    inputs: [
+      { name: "expectedUnderlying", type: "uint256" },
+      { name: "actualUnderlying", type: "uint256" },
+    ],
+  },
+  {
+    type: "error",
+    name: "InvalidBucket",
+    inputs: [{ name: "bucketId", type: "uint8" }],
+  },
+  {
+    type: "error",
+    name: "InvalidRate",
+    inputs: [],
+  },
+  {
+    type: "error",
+    name: "InvalidValidityLength",
+    inputs: [
+      { name: "expected", type: "uint256" },
+      { name: "actual", type: "uint256" },
+    ],
+  },
+  {
+    type: "error",
+    name: "NotInBatch",
+    inputs: [
+      { name: "bucketId", type: "uint8" },
+      { name: "batchId", type: "uint256" },
+      { name: "account", type: "address" },
+    ],
+  },
+  {
+    type: "error",
+    name: "ZeroAddress",
+    inputs: [],
+  },
+  {
+    type: "event",
+    name: "BatchCancelled",
+    anonymous: false,
+    inputs: [
+      { name: "bucketId", type: "uint8", indexed: true },
+      { name: "batchId", type: "uint256", indexed: true },
+      { name: "participantCount", type: "uint256", indexed: false },
+    ],
+  },
+  {
+    type: "event",
+    name: "BatchExecuted",
+    anonymous: false,
+    inputs: [
+      { name: "bucketId", type: "uint8", indexed: true },
+      { name: "batchId", type: "uint256", indexed: true },
+      { name: "unwrapRequestId", type: "bytes32", indexed: false },
+      { name: "participantCount", type: "uint256", indexed: false },
+    ],
+  },
+  {
+    type: "event",
+    name: "BatchFinalized",
+    anonymous: false,
+    inputs: [
+      { name: "bucketId", type: "uint8", indexed: true },
+      { name: "batchId", type: "uint256", indexed: true },
+      { name: "validCount", type: "uint256", indexed: false },
+      { name: "totalSlots", type: "uint256", indexed: false },
+    ],
+  },
+  {
+    type: "event",
+    name: "BatchJoined",
+    anonymous: false,
+    inputs: [
+      { name: "bucketId", type: "uint8", indexed: true },
+      { name: "batchId", type: "uint256", indexed: true },
+      { name: "joiner", type: "address", indexed: true },
+      { name: "exitRecipient", type: "address", indexed: false },
+      { name: "participantCount", type: "uint256", indexed: false },
+      { name: "deadline", type: "uint64", indexed: false },
+    ],
+  },
+  {
+    type: "event",
+    name: "BatchLeft",
+    anonymous: false,
+    inputs: [
+      { name: "bucketId", type: "uint8", indexed: true },
+      { name: "batchId", type: "uint256", indexed: true },
+      { name: "joiner", type: "address", indexed: true },
+      { name: "participantCount", type: "uint256", indexed: false },
+    ],
+  },
+  {
+    type: "event",
+    name: "BatchReclaimed",
+    anonymous: false,
+    inputs: [
+      { name: "bucketId", type: "uint8", indexed: true },
+      { name: "batchId", type: "uint256", indexed: true },
+      { name: "joiner", type: "address", indexed: true },
+    ],
+  },
+  {
     type: "function",
     name: "BUCKET_COUNT",
     stateMutability: "view",
@@ -1809,6 +1998,24 @@ export const FIXED_EXIT_BATCHER_ABI = [
   },
   {
     type: "function",
+    name: "getBatchSummary",
+    stateMutability: "view",
+    inputs: [
+      { name: "bucketId", type: "uint8" },
+      { name: "batchId", type: "uint256" },
+    ],
+    outputs: [
+      { name: "state", type: "uint8" },
+      { name: "denomination", type: "uint64" },
+      { name: "deadline", type: "uint64" },
+      { name: "executedAt", type: "uint64" },
+      { name: "participantCount", type: "uint256" },
+      { name: "unwrapRequestId", type: "bytes32" },
+      { name: "finalizedValidCount", type: "uint256" },
+    ],
+  },
+  {
+    type: "function",
     name: "getCurrentBatchSummary",
     stateMutability: "view",
     inputs: [{ name: "bucketId", type: "uint8" }],
@@ -1820,6 +2027,21 @@ export const FIXED_EXIT_BATCHER_ABI = [
       { name: "participantCount", type: "uint256" },
       { name: "canExecuteNow", type: "bool" },
       { name: "canCancelNow", type: "bool" },
+    ],
+  },
+  {
+    type: "function",
+    name: "getBatchSlots",
+    stateMutability: "view",
+    inputs: [
+      { name: "bucketId", type: "uint8" },
+      { name: "batchId", type: "uint256" },
+    ],
+    outputs: [
+      { name: "joiners", type: "address[]" },
+      { name: "exitRecipients", type: "address[]" },
+      { name: "validHandles", type: "bytes32[]" },
+      { name: "reclaimedFlags", type: "bool[]" },
     ],
   },
   {
@@ -1838,6 +2060,17 @@ export const FIXED_EXIT_BATCHER_ABI = [
       { name: "validHandle", type: "bytes32" },
       { name: "reclaimed", type: "bool" },
     ],
+  },
+  {
+    type: "function",
+    name: "hasActiveSlot",
+    stateMutability: "view",
+    inputs: [
+      { name: "bucketId", type: "uint8" },
+      { name: "batchId", type: "uint256" },
+      { name: "joiner", type: "address" },
+    ],
+    outputs: [{ name: "", type: "bool" }],
   },
   {
     type: "function",
@@ -1867,6 +2100,20 @@ export const FIXED_EXIT_BATCHER_ABI = [
       { name: "batchId", type: "uint256" },
       { name: "unwrapRequestId", type: "bytes32" },
     ],
+  },
+  {
+    type: "function",
+    name: "finalize",
+    stateMutability: "nonpayable",
+    inputs: [
+      { name: "bucketId", type: "uint8" },
+      { name: "batchId", type: "uint256" },
+      { name: "cleartextTotal", type: "uint64" },
+      { name: "unwrapDecryptionProof", type: "bytes" },
+      { name: "slotValids", type: "bool[]" },
+      { name: "validityDecryptionProof", type: "bytes" },
+    ],
+    outputs: [],
   },
   {
     type: "function",

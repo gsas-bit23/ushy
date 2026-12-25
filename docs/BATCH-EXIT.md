@@ -1,6 +1,6 @@
 # FixedExitBatcher — Fixed-Size Pooled Exit Batching
 
-> **Status:** Implemented and verified locally on Hardhat mocked fhEVM (`chainId 31337`) with a read-only BSC Testnet deployment gas estimate. **Not yet deployed to BSC Testnet.** The `/batch` UI displays an honest preview state until `NEXT_PUBLIC_FIXED_EXIT_BATCHER_ADDRESS` is configured.
+> **Status:** Deployed to BSC Testnet (`chainId 97`) at `0xb8e9a2464a90de8a2396998e3720cdbb56a33da8` (tx `0x96d3af65ea778573224152d88b3375afb44b416cff3f343a150be29a9c94964c`, block `150578248`). Sourcify: `exact_match`. Live on BSC Testnet so far: join and leave on the $10 bucket. The full start → finish payout path has been verified on the local Hardhat fhEVM mock only. `/batch` shows live reads and actions when `NEXT_PUBLIC_FIXED_EXIT_BATCHER_ADDRESS` is set.
 
 ---
 
@@ -67,6 +67,15 @@ OpenZeppelin `ERC7984.confidentialTransferFrom` **never reverts on insufficient 
   - `FixedExitBatcher` cannot refund `cUSDC` after `execute` if KMS proofs are temporarily unavailable.
   - Instead, `execute` immediately rolls over `currentBatchId[bucketId]` so a pending batch never blocks new batches, and `finalize` is **completely permissionless with no expiry**—any participant, relayer, or third party can submit the KMS proofs whenever KMS/relayer service resumes (hours, days, or weeks later) and every valid `exitRecipient` receives their exact `USDC`.
 
+### Finish Flow in the `/batch` UI
+
+When `NEXT_PUBLIC_FIXED_EXIT_BATCHER_ADDRESS` is configured, `/batch` supports the complete permissionless lifecycle across page reloads:
+
+1. **Start batch (`execute`)**: Enabled on the current open batch once `canExecuteNow` is true (4 joins, or 1 hour with 2+ joins). Starting a batch moves it to `Executing` and immediately opens the next batch ID.
+2. **Batches waiting to finish payout (`finalize`)**: On load and after every action, `/batch` scans recent batch IDs across all three buckets (`$10`, `$100`, `$500`) via `getBatchSummary` and lists every batch still in `Executing` state.
+3. **Finish batch & pay out**: With a wallet connected on BSC Testnet, clicking **Finish batch & pay out** reads the batch summary and slots (`web/src/lib/batchFinalize.ts`), fetches Zama's public decryption proofs for `[unwrapRequestId]` and the ordered slot `valid` handles via `sdk.decryption.decryptPublicValues`, and submits `finalize(...)`. On confirmation, the UI shows the BscScan link and the valid exit addresses that received the fixed USDC payout. If someone else finalized it first, the UI reports that plainly and refreshes; if Zama's public decryption service is slow or temporarily unavailable, the UI prompts the user to retry later (there is no expiry).
+4. **Cancel & reclaim**: If an open batch expires with `< 2` joins, anyone can click **Cancel expired batch**, and `/batch` scans recent cancelled batches so a connected joiner can reclaim their encrypted `cUSDC`.
+
 ---
 
 ## 4. Honest Privacy Properties & FHE Limits
@@ -117,7 +126,21 @@ Estimated live against BSC Testnet (`chainId 97`) `cUSDCMock` (`0xbD875FBC604846
 
 ---
 
-## 7. How to Deploy Later
+## 7. Deployment Record (BSC Testnet)
+
+| Item | Value |
+|---|---|
+| Address | `0xb8e9a2464a90de8a2396998e3720cdbb56a33da8` |
+| Deploy tx | `0x96d3af65ea778573224152d88b3375afb44b416cff3f343a150be29a9c94964c` |
+| Block | `150578248` |
+| Gas used | `3,065,394` (legacy, `0.2 gwei`) |
+| Deploy fee | `0.0006130788 tBNB` |
+| Sourcify | `exact_match` (creation and runtime) |
+| Manifest | `deployments/fixedExitBatcher.json` |
+
+Live smoke test on BSC Testnet: the deployer wrapped 10 USDC, joined the $10 bucket (participant count went to 1), and left (count back to 0, no active slot). This was repeated once. All joins and leaves succeeded. A 4-person batch was not run live, and no batch has been started or paid out on BSC Testnet yet.
+
+## 8. How to Deploy (reference)
 
 1. **Dry-run / re-estimate gas (no private key needed, broadcasts nothing):**
    ```bash
