@@ -155,7 +155,7 @@ export function AppRecordingsBand() {
           <div
             role="tablist"
             aria-label="App recording views"
-            className="inline-flex w-full max-w-full flex-wrap gap-1 rounded-2xl border border-border-soft bg-white p-1.5 shadow-2xs sm:w-auto sm:rounded-full"
+            className="inline-flex w-full max-w-full flex-nowrap gap-0.5 rounded-full border border-border-soft bg-white p-1 shadow-2xs sm:w-auto sm:gap-1 sm:rounded-full sm:p-1.5"
           >
             {RECORDING_TABS.map(({ id, label, icon: Icon }) => {
               const active = id === activeId;
@@ -166,7 +166,7 @@ export function AppRecordingsBand() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setActiveId(id)}
-                  className={`relative inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium transition-colors sm:flex-initial sm:rounded-full sm:px-4 sm:text-[13px] ${
+                  className={`relative inline-flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 py-2 text-[11px] font-medium transition-colors min-[400px]:gap-1.5 min-[400px]:px-3.5 min-[400px]:text-xs sm:flex-initial sm:rounded-full sm:px-4 sm:text-[13px] ${
                     active ? 'text-white' : 'text-ink-muted hover:text-[#09090B]'
                   }`}
                 >
@@ -174,7 +174,7 @@ export function AppRecordingsBand() {
                     <motion.span
                       layoutId="app-recording-tab-pill"
                       transition={PILL_SPRING}
-                      className="absolute inset-0 rounded-xl bg-[#09090B] sm:rounded-full"
+                      className="absolute inset-0 rounded-full bg-[#09090B]"
                       aria-hidden="true"
                     />
                   )}
