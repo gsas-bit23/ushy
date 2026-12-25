@@ -1,8 +1,32 @@
 'use client';
 
-import { ArrowRight, BookOpen, Eye, Gift, Lock, Send, ShieldCheck, UserCheck } from 'lucide-react';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BarChart3,
+  BookOpen,
+  CheckCircle2,
+  Eye,
+  FileJson,
+  Gift,
+  Github,
+  Lock,
+  Send,
+  ShieldCheck,
+  UserCheck,
+} from 'lucide-react';
 import { motion } from 'motion/react';
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { GasComparisonChart } from '@/components/GasComparisonChart';
+import {
+  GITHUB_REPO_URL,
+  parseLandingBenchmark,
+  SOURCIFY_POCKET_ROUTER_URL,
+  SOURCIFY_PROOF_DESK_URL,
+  VERIFIED_FALLBACK_BENCHMARK,
+  type LandingBenchmarkSummary,
+} from '@/components/landing/benchmarkData';
 
 const GUIDE_SECTIONS = [
   {
@@ -46,6 +70,42 @@ const TACTILE_SPRING = {
 };
 
 export default function GuidePage() {
+  const [benchmark, setBenchmark] = useState<LandingBenchmarkSummary>(VERIFIED_FALLBACK_BENCHMARK);
+
+  useEffect(() => {
+    let active = true;
+    async function loadBenchmark() {
+      try {
+        const res = await fetch('/benchmarks/latest-bsc-testnet.json', { cache: 'no-store' });
+        if (!res.ok) return;
+        const json = await res.json();
+        if (active && json?.metadata?.mode === 'bsc-testnet') {
+          setBenchmark(parseLandingBenchmark(json));
+        }
+      } catch {
+        // Keep exact verified fallback values from the live chain 97 benchmark
+      }
+    }
+    void loadBenchmark();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (!hash) return;
+    const id = hash.slice(1);
+    const el = document.getElementById(id);
+    if (!el) return;
+    const raf = requestAnimationFrame(() => {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  const ratioRounded = Math.round(benchmark.sendPrivateGasRatioVsErc20);
+
   return (
     <div className="space-y-8">
       <section>
@@ -135,6 +195,150 @@ export default function GuidePage() {
           </motion.div>
         </div>
       </motion.section>
+
+      <section
+        id="benchmarks"
+        className="scroll-mt-28 space-y-6 rounded-[28px] border border-border-soft bg-surface p-6 shadow-2xs sm:p-8"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="max-w-2xl">
+            <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-sage">
+              <BarChart3 className="h-3.5 w-3.5" />
+              <span>Benchmarks &amp; verification</span>
+            </p>
+            <h2 className="mt-1.5 text-2xl font-semibold tracking-[-0.03em] text-ink sm:text-3xl">
+              Measured on live BSC Testnet (chain 97)
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+              Every number below is measured directly from mined BSC Testnet transactions — recording real gas usage,
+              submit-to-mined confirmation time, and checking all inputs and event logs for plaintext amount leaks.
+            </p>
+          </div>
+          <a
+            href="/benchmarks/latest-bsc-testnet.json"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-full border border-border-soft bg-canvas px-4 py-2 text-xs font-medium text-ink transition-colors hover:border-ink/25 hover:bg-surface-muted"
+          >
+            <FileJson className="h-3.5 w-3.5 text-sage" />
+            <span>Raw Benchmark JSON</span>
+            <ArrowUpRight className="h-3.5 w-3.5 text-ink-muted" />
+          </a>
+        </div>
+
+        {/* Four verified headline metrics */}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-2xl border border-border-soft bg-canvas p-5">
+            <p className="text-3xl font-semibold tracking-[-0.04em] text-ink tabular-nums sm:text-4xl">
+              {benchmark.confidentialTxsWithPlaintextAmountLeak}
+            </p>
+            <p className="mt-2 text-sm font-semibold text-ink">Plaintext amount leaks</p>
+            <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+              Verified across{' '}
+              <span className="font-mono font-medium text-ink tabular-nums">
+                {benchmark.totalBenchmarkTransactions}
+              </span>{' '}
+              live chain 97 transactions (inputs &amp; receipt logs).
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-border-soft bg-canvas p-5">
+            <p className="text-3xl font-semibold tracking-[-0.04em] text-ink tabular-nums sm:text-4xl">
+              {benchmark.sameRungColdTrueGas.toLocaleString('en-US')}
+            </p>
+            <p className="mt-2 text-sm font-semibold text-ink">Equal gas on true &amp; false proofs</p>
+            <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+              <span className="font-mono font-semibold text-sage-dark tabular-nums">
+                {benchmark.sameRungDeltaGas} gas delta
+              </span>{' '}
+              on controlled rung {benchmark.sameRungComparison.rung} (
+              {benchmark.sameRungColdTrueGas.toLocaleString('en-US')} vs{' '}
+              {benchmark.sameRungColdFalseGas.toLocaleString('en-US')}).
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-border-soft bg-canvas p-5">
+            <p className="text-3xl font-semibold tracking-[-0.04em] text-ink tabular-nums sm:text-4xl">
+              {benchmark.sendPrivateGasUsed.toLocaleString('en-US')}
+            </p>
+            <p className="mt-2 text-sm font-semibold text-ink">Private send gas</p>
+            <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+              <span className="font-mono font-medium text-ink tabular-nums">{ratioRounded}×</span> public ERC-20
+              baseline ({benchmark.baselineErc20GasUsed.toLocaleString('en-US')} gas) with zero amount exposure.
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-border-soft bg-canvas p-5">
+            <p className="text-3xl font-semibold tracking-[-0.04em] text-ink tabular-nums sm:text-4xl">
+              ~{benchmark.medianConfirmSec.toFixed(1)}s
+            </p>
+            <p className="mt-2 text-sm font-semibold text-ink">Median BSC Testnet confirmation</p>
+            <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+              Measured submit-to-mined window of{' '}
+              <span className="font-mono text-ink tabular-nums">{benchmark.confirmRangeLabel}</span> on chain 97.
+            </p>
+          </div>
+        </div>
+
+        {/* Live GasComparisonChart (13 measured operations + controlled same-rung pair) */}
+        <GasComparisonChart
+          rows={benchmark.gasChartRows}
+          sameRungComparison={benchmark.sameRungComparison}
+        />
+
+        {/* Source attribution & contract verification links */}
+        <div className="space-y-4 border-t border-border-soft pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-ink-muted">
+            <p>
+              Every bar above is populated directly from{' '}
+              <code className="font-mono text-ink">/benchmarks/latest-bsc-testnet.json</code>.
+            </p>
+            <a
+              href="/benchmarks/latest-bsc-testnet.json"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 font-medium text-ink transition-colors hover:text-sage-dark"
+            >
+              <span>Read raw benchmark JSON</span>
+              <ArrowUpRight className="h-3.5 w-3.5 text-ink-muted" />
+            </a>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 text-xs">
+            <span className="mr-1 font-medium text-ink-muted">Verify directly:</span>
+            <a
+              href={SOURCIFY_POCKET_ROUTER_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-border-soft bg-canvas px-3.5 py-1.5 font-medium text-ink transition-colors hover:border-ink/25 hover:bg-surface-muted"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5 text-sage" />
+              <span>Sourcify · PocketRouter (exact_match)</span>
+              <ArrowUpRight className="h-3 w-3 text-ink-muted" />
+            </a>
+            <a
+              href={SOURCIFY_PROOF_DESK_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-border-soft bg-canvas px-3.5 py-1.5 font-medium text-ink transition-colors hover:border-ink/25 hover:bg-surface-muted"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5 text-sage" />
+              <span>Sourcify · BalanceProofDesk (exact_match)</span>
+              <ArrowUpRight className="h-3 w-3 text-ink-muted" />
+            </a>
+            <a
+              href={GITHUB_REPO_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-border-soft bg-canvas px-3.5 py-1.5 font-medium text-ink transition-colors hover:border-ink/25 hover:bg-surface-muted"
+            >
+              <Github className="h-3.5 w-3.5 text-ink" />
+              <span>GitHub · gsas-bit23/ushy</span>
+              <ArrowUpRight className="h-3 w-3 text-ink-muted" />
+            </a>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

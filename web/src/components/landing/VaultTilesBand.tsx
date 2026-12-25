@@ -3,7 +3,6 @@
 import { ArrowRight, Eye, Lock, ShieldCheck, Shuffle } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import Link from 'next/link';
-import type { LandingBenchmarkSummary } from './benchmarkData';
 import { VaultOrbitCanvas } from './VaultOrbitCanvas';
 
 const EXPO_OUT = [0.16, 1, 0.3, 1] as const;
@@ -14,28 +13,26 @@ const PILL_SPRING = {
   damping: 32,
 };
 
-export function VaultTilesBand({ data }: { data: LandingBenchmarkSummary }) {
-  const prefersReducedMotion = useReducedMotion();
+const HIGHLIGHTS = [
+  {
+    icon: Lock,
+    title: 'Private dollar pocket',
+    detail: 'Wrap your dollars into a balance only you can see.',
+  },
+  {
+    icon: Shuffle,
+    title: 'Blended transfers',
+    detail: 'Hide your payment alongside dummy transfers so observers can’t trace it.',
+  },
+  {
+    icon: ShieldCheck,
+    title: 'Proof without exposure',
+    detail: 'Prove you can cover an amount without revealing what you hold.',
+  },
+] as const;
 
-  const highlights = [
-    {
-      icon: Lock,
-      title: 'Private USDC pocket',
-      detail:
-        'Wrap public USDC 1:1 into encrypted cUSDC balances that only your wallet can decrypt locally.',
-    },
-    {
-      icon: Shuffle,
-      title: '3-way decoy batching',
-      detail:
-        'Blend one real encrypted payment with two $0 decoys across three identical-shape on-chain legs.',
-    },
-    {
-      icon: ShieldCheck,
-      title: 'Constant-gas balance proofs',
-      detail: `Prove you cover a threshold ($100–$10,000) with dead-equal ${data.sameRungColdTrueGas.toLocaleString('en-US')} gas on true and false.`,
-    },
-  ] as const;
+export function VaultTilesBand() {
+  const prefersReducedMotion = useReducedMotion();
 
   return (
     <section className="overflow-hidden bg-[#09090B] py-24 text-white sm:py-32">
@@ -50,18 +47,17 @@ export function VaultTilesBand({ data }: { data: LandingBenchmarkSummary }) {
             className="lg:col-span-6"
           >
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#10B981]">
-              Zama FHE Architecture
+              Private money
             </p>
             <h2 className="mt-4 text-3xl font-semibold tracking-[-0.04em] leading-[1.03] text-white sm:text-5xl">
-              Encrypted by default. Proven on demand.
+              Private by default. Proven when you choose.
             </h2>
             <p className="mt-5 max-w-xl text-base leading-relaxed text-white/65">
-              Every transfer amount, decoy leg, and proof outcome stays encrypted on BNB Smart Chain — and you can
-              grant an accountant expiring receipt access without ever exposing your savings.
+              Your balances and transfers stay out of public view, while you stay in control of who sees what.
             </p>
 
             <div className="mt-9 space-y-5 border-t border-white/[0.1] pt-8">
-              {highlights.map(({ icon: Icon, title, detail }) => (
+              {HIGHLIGHTS.map(({ icon: Icon, title, detail }) => (
                 <div key={title} className="flex items-start gap-4">
                   <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-[#10B981]">
                     <Icon className="h-4 w-4" />
@@ -80,7 +76,7 @@ export function VaultTilesBand({ data }: { data: LandingBenchmarkSummary }) {
                   href="/prove"
                   className="group inline-flex items-center gap-2 rounded-full bg-white px-6 py-3.5 text-sm font-semibold text-[#09090B] transition-colors hover:bg-[#F4F4F5]"
                 >
-                  <span>Create a Balance Proof</span>
+                  <span>Prove a balance</span>
                   <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
                 </Link>
               </motion.div>
@@ -91,7 +87,7 @@ export function VaultTilesBand({ data }: { data: LandingBenchmarkSummary }) {
                   className="inline-flex items-center gap-2 rounded-full border border-white/18 bg-white/[0.05] px-6 py-3.5 text-sm font-medium text-white transition-colors hover:border-white/30 hover:bg-white/[0.1]"
                 >
                   <Eye className="h-4 w-4 text-[#10B981]" />
-                  <span>Inspect Leak Check</span>
+                  <span>See what stays hidden</span>
                 </Link>
               </motion.div>
             </div>

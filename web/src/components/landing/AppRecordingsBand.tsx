@@ -16,7 +16,6 @@ type RecordingId = 'pocket' | 'send' | 'leak-check';
 interface RecordingTab {
   id: RecordingId;
   label: string;
-  shortLabel: string;
   title: string;
   description: string;
   bullets: readonly string[];
@@ -29,15 +28,12 @@ interface RecordingTab {
 const RECORDING_TABS: readonly RecordingTab[] = [
   {
     id: 'pocket',
-    label: 'Pocket & Shield',
-    shortLabel: 'Pocket',
-    title: 'Hold everyday USDC out of sight.',
-    description:
-      'Wrap public USDC 1:1 into your encrypted cUSDC pocket. Balances stay hidden on block explorers, decryptable only by your connected wallet — and unwrap back anytime.',
+    label: 'Pocket',
+    title: 'Private dollar pocket',
+    description: 'Hold dollars in a balance only you can see.',
     bullets: [
-      'Local client-side balance decryption via Zama FHE',
-      '1:1 wrap and unwrap between USDC and cUSDC',
-      'No custodial accounts or server-side keys',
+      'Only your wallet can view your balance',
+      'Move back to public dollars anytime',
     ],
     href: '/pocket',
     ctaLabel: 'Open Pocket',
@@ -46,32 +42,26 @@ const RECORDING_TABS: readonly RecordingTab[] = [
   },
   {
     id: 'send',
-    label: 'Private & Decoy Send',
-    shortLabel: 'Send',
-    title: 'Send quietly, or blend into a crowd.',
-    description:
-      'Transfer encrypted amounts directly to a recipient, fan out across 3 identical legs with two $0 decoys in one transaction, or generate a bearer claim link with the key kept in the URL fragment.',
+    label: 'Send',
+    title: 'Blended transfers',
+    description: 'Hide your payment alongside dummy transfers so observers can’t trace it.',
     bullets: [
-      'Direct private send with zero plaintext amounts in logs',
-      '3-way uniform decoy batching in a single transaction',
-      'Open claim links reclaimable by you if they expire',
+      'Send directly without exposing the amount',
+      'Or share a private claim link in any chat',
     ],
     href: '/send',
-    ctaLabel: 'Try Private Send',
+    ctaLabel: 'Try Send',
     mediaBase: '/media/app-send',
     icon: Send,
   },
   {
     id: 'leak-check',
-    label: 'On-Chain Leak Check',
-    shortLabel: 'Leak Check',
-    title: 'Inspect every log that lands on-chain.',
-    description:
-      'Compare standard public ERC-20 events against Ushy’s compiled contract ABIs, audit exact BSC Testnet gas receipts, or paste any live chain 97 transaction hash to decode its logs directly from RPC.',
+    label: 'Leak Check',
+    title: 'See what stays hidden',
+    description: 'Check for yourself what the public network can and can’t see.',
     bullets: [
-      'Side-by-side ABI event schema comparison',
-      'Live chain 97 RPC transaction receipt decoder',
-      'Honest checklist of metadata that still stays public',
+      'Compare standard transfers with Ushy side by side',
+      'Inspect any transaction directly from the network',
     ],
     href: '/leak-check',
     ctaLabel: 'Open Leak Check',
@@ -154,10 +144,10 @@ export function AppRecordingsBand() {
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-xl">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sage">
-              Live Product Capture
+              The app
             </p>
             <h2 className="mt-3.5 text-3xl font-semibold tracking-[-0.04em] leading-[1.04] text-[#09090B] sm:text-5xl">
-              See it work. Real app, <span className="whitespace-nowrap">60&nbsp;fps.</span>
+              See it in action.
             </h2>
           </div>
 
@@ -167,7 +157,7 @@ export function AppRecordingsBand() {
             aria-label="App recording views"
             className="inline-flex w-full max-w-full flex-wrap gap-1 rounded-2xl border border-border-soft bg-white p-1.5 shadow-2xs sm:w-auto sm:rounded-full"
           >
-            {RECORDING_TABS.map(({ id, label, shortLabel, icon: Icon }) => {
+            {RECORDING_TABS.map(({ id, label, icon: Icon }) => {
               const active = id === activeId;
               return (
                 <button
@@ -189,8 +179,7 @@ export function AppRecordingsBand() {
                     />
                   )}
                   <Icon className="relative z-10 h-3.5 w-3.5 shrink-0" />
-                  <span className="relative z-10 hidden sm:inline">{label}</span>
-                  <span className="relative z-10 sm:hidden">{shortLabel}</span>
+                  <span className="relative z-10">{label}</span>
                 </button>
               );
             })}
@@ -294,8 +283,6 @@ export function AppRecordingsBand() {
                 <div className="inline-flex items-center gap-2 rounded-full border border-border-soft bg-white px-3.5 py-1.5 text-xs font-medium text-[#09090B]">
                   <span className="h-2 w-2 rounded-full bg-[#10B981]" />
                   <span>{currentTab.label}</span>
-                  <span className="text-ink-muted">·</span>
-                  <span className="font-mono text-[11px] text-ink-muted">60 fps capture</span>
                 </div>
 
                 <h3 className="text-3xl font-semibold tracking-[-0.035em] leading-[1.08] text-[#09090B] sm:text-4xl">

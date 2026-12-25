@@ -6,11 +6,7 @@ import Link from 'next/link';
 import { useRef } from 'react';
 import { UshyLogo } from '@/components/UshyLogo';
 import { BNB_FAUCET_URL, BSCSCAN_TESTNET_URL } from '@/lib/config';
-import {
-  GITHUB_REPO_URL,
-  SOURCIFY_POCKET_ROUTER_URL,
-  SOURCIFY_PROOF_DESK_URL,
-} from './benchmarkData';
+import { GITHUB_REPO_URL } from './benchmarkData';
 
 const EXPO_OUT = [0.16, 1, 0.3, 1] as const;
 
@@ -69,7 +65,7 @@ export function LandingFooter() {
             transition={{ duration: 0.85, ease: EXPO_OUT }}
           >
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#10B981]">
-              Live on BNB Smart Chain Testnet · Chain 97
+              Live on BSC Testnet
             </p>
             <h2
               className="mx-auto mt-5 max-w-3xl font-semibold tracking-[-0.04em] text-white"
@@ -81,8 +77,7 @@ export function LandingFooter() {
               Try Ushy on BSC Testnet.
             </h2>
             <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-white/75 sm:text-lg">
-              Connect any browser wallet on chain 97 to shield USDC, send a 3-way decoy batch, or audit every
-              on-chain receipt yourself.
+              Open your private pocket and try it in a minute.
             </p>
 
             {/* Two crisp pills */}
@@ -107,17 +102,17 @@ export function LandingFooter() {
               </motion.div>
             </div>
 
-            {/* Positive privacy note with a link to the full on-chain breakdown */}
+            {/* Positive privacy note with a link to Leak Check */}
             <p className="mx-auto mt-9 flex max-w-3xl flex-col items-center justify-center gap-y-1.5 text-xs leading-relaxed text-white/65 sm:text-[13px] lg:max-w-none lg:flex-row lg:gap-x-3">
               <span className="inline-flex items-start gap-2 sm:items-center">
                 <Lock className="mt-[3px] h-3.5 w-3.5 shrink-0 text-[#10B981] sm:mt-0" aria-hidden="true" />
-                <span>Powered by Zama FHE · Transfer amounts, balances, proof results, and claim secrets stay encrypted on-chain.</span>
+                <span>Your balance stays yours to see.</span>
               </span>
               <Link
                 href="/leak-check"
                 className="group inline-flex items-center gap-1 font-medium text-white/85 underline-offset-4 transition-colors hover:text-white hover:underline"
               >
-                <span>See what hits the chain</span>
+                <span>See what stays hidden</span>
                 <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
               </Link>
             </p>
@@ -134,15 +129,14 @@ export function LandingFooter() {
               <UshyLogo size={28} variant="emerald" surface="dark" markOnly={false} />
             </Link>
             <p className="max-w-xs text-xs leading-relaxed text-white/55">
-              Quiet private money on BNB Smart Chain. Encrypted balances, 3-way decoy transfers, bearer claim links,
-              and constant-gas balance proofs.
+              Quiet, private money.
             </p>
             <p className="text-xs font-medium text-white/65">
-              BSC Testnet hackathon build — Zama FHE Season 6
+              Live on BSC Testnet
             </p>
           </div>
 
-          {/* 3 clean columns: Product, Resources, Verification */}
+          {/* 3 clean columns: Product, Resources, Testnet */}
           <div className="lg:col-span-2 lg:col-start-6">
             <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-white/50">Product</h3>
             <ul className="mt-4 space-y-2.5 text-sm text-white/80">
@@ -183,15 +177,9 @@ export function LandingFooter() {
                 </Link>
               </li>
               <li>
-                <a
-                  href="/benchmarks/latest-bsc-testnet.json"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 transition-colors hover:text-white"
-                >
-                  <span>Benchmark JSON</span>
-                  <ArrowUpRight className="h-3.5 w-3.5 opacity-60" />
-                </a>
+                <Link href="/docs#benchmarks" className="transition-colors hover:text-white">
+                  Benchmarks
+                </Link>
               </li>
               <li>
                 <a
@@ -208,30 +196,8 @@ export function LandingFooter() {
           </div>
 
           <div className="lg:col-span-3">
-            <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-white/50">Verification</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-white/50">Testnet</h3>
             <ul className="mt-4 space-y-2.5 text-sm text-white/80">
-              <li>
-                <a
-                  href={SOURCIFY_POCKET_ROUTER_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 transition-colors hover:text-white"
-                >
-                  <span>Sourcify · PocketRouter (exact_match)</span>
-                  <ArrowUpRight className="h-3.5 w-3.5 opacity-60" />
-                </a>
-              </li>
-              <li>
-                <a
-                  href={SOURCIFY_PROOF_DESK_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 transition-colors hover:text-white"
-                >
-                  <span>Sourcify · BalanceProofDesk (exact_match)</span>
-                  <ArrowUpRight className="h-3.5 w-3.5 opacity-60" />
-                </a>
-              </li>
               <li>
                 <a
                   href={BSCSCAN_TESTNET_URL}

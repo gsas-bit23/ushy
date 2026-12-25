@@ -1,7 +1,8 @@
 'use client';
 
-import { AlertTriangle, BarChart3, CheckCircle2, Eye, Search, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, ArrowRight, BarChart3, CheckCircle2, Eye, Search, ShieldCheck } from 'lucide-react';
 import { motion } from 'motion/react';
+import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { decodeEventLog, isHex, type Hex } from 'viem';
 import { usePublicClient } from 'wagmi';
@@ -609,6 +610,17 @@ export default function LeakCheckPage() {
                 {benchmark.sideChannelChecks.decoyIndistinguishability.honestNote}
               </p>
             </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-soft pt-4 text-xs text-ink-muted">
+            <span>Looking for headline metrics and Sourcify verification links?</span>
+            <Link
+              href="/docs#benchmarks"
+              className="inline-flex items-center gap-1 font-medium text-ink transition-colors hover:text-sage-dark"
+            >
+              <span>Benchmarks &amp; verification in the Guide</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
         </section>
       )}

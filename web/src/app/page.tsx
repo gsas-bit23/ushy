@@ -4,15 +4,15 @@ import { useEffect, useState } from 'react';
 import { FeatureShowcases } from '@/components/landing/FeatureShowcases';
 import { LandingFooter } from '@/components/landing/LandingFooter';
 import { LandingHero } from '@/components/landing/LandingHero';
-import { ProofStrip } from '@/components/landing/ProofStrip';
 import {
   parseLandingBenchmark,
   VERIFIED_FALLBACK_BENCHMARK,
-  type LandingBenchmarkSummary,
 } from '@/components/landing/benchmarkData';
 
 export default function LandingPage() {
-  const [benchmark, setBenchmark] = useState<LandingBenchmarkSummary>(VERIFIED_FALLBACK_BENCHMARK);
+  const [exposedAmountCount, setExposedAmountCount] = useState(
+    VERIFIED_FALLBACK_BENCHMARK.confidentialTxsWithPlaintextAmountLeak,
+  );
 
   useEffect(() => {
     let active = true;
@@ -22,10 +22,10 @@ export default function LandingPage() {
         if (!res.ok) return;
         const json = await res.json();
         if (active && json?.metadata?.mode === 'bsc-testnet') {
-          setBenchmark(parseLandingBenchmark(json));
+          setExposedAmountCount(parseLandingBenchmark(json).confidentialTxsWithPlaintextAmountLeak);
         }
       } catch {
-        // Keep exact verified fallback values from the live chain 97 benchmark
+        // Keep verified fallback value
       }
     }
     void load();
@@ -36,9 +36,8 @@ export default function LandingPage() {
 
   return (
     <div className="w-full">
-      <LandingHero data={benchmark} />
-      <ProofStrip data={benchmark} />
-      <FeatureShowcases data={benchmark} />
+      <LandingHero />
+      <FeatureShowcases exposedAmountCount={exposedAmountCount} />
       <LandingFooter />
     </div>
   );

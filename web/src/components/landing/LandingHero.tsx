@@ -5,7 +5,6 @@ import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react'
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { LivePulseDot } from '@/components/LivePulseDot';
-import type { LandingBenchmarkSummary } from './benchmarkData';
 
 const EXPO_OUT = [0.16, 1, 0.3, 1] as const;
 
@@ -21,7 +20,7 @@ const HEADLINE_LINES = [
   ['stays', 'quiet.'],
 ] as const;
 
-export function LandingHero({ data }: { data: LandingBenchmarkSummary }) {
+export function LandingHero() {
   const prefersReducedMotion = useReducedMotion();
   const heroRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -114,7 +113,7 @@ export function LandingHero({ data }: { data: LandingBenchmarkSummary }) {
             transition={{ duration: 0.65, ease: EXPO_OUT }}
             className="inline-flex items-center rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-xs font-medium text-white/85 backdrop-blur-md"
           >
-            <LivePulseDot tone="bright" label="Live on BSC Testnet · Chain 97" />
+            <LivePulseDot tone="bright" label="Live on BSC Testnet" />
           </motion.div>
 
           <h1
@@ -156,10 +155,9 @@ export function LandingHero({ data }: { data: LandingBenchmarkSummary }) {
             initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.82, delay: 0.36, ease: EXPO_OUT }}
-            className="mt-6 max-w-[520px] text-base leading-relaxed text-white/75 sm:text-lg sm:leading-relaxed"
+            className="mt-6 max-w-[460px] text-base leading-relaxed text-white/75 sm:text-lg sm:leading-relaxed"
           >
-            Shield everyday USDC into an encrypted pocket, blend payments with 3-way decoy batches, and issue
-            constant-gas balance proofs on BNB Chain.
+            Keep your balance to yourself, send quietly, and prove only what you choose.
           </motion.p>
 
           <motion.div
@@ -184,50 +182,12 @@ export function LandingHero({ data }: { data: LandingBenchmarkSummary }) {
                 className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/[0.07] px-7 py-3.5 text-sm font-medium text-white backdrop-blur-md transition-colors hover:border-white/35 hover:bg-white/[0.13] sm:text-[15px]"
               >
                 <Eye className="h-4 w-4 text-[#10B981]" />
-                <span>Inspect Leak Check</span>
+                <span>See what stays hidden</span>
               </Link>
             </motion.div>
           </motion.div>
         </div>
       </div>
-
-      {/* Bottom micro proof row */}
-      <motion.div
-        initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.8, delay: 0.58, ease: EXPO_OUT }}
-        className="relative z-10 w-full border-t border-white/[0.08] bg-[#09090B]/55 backdrop-blur-md"
-      >
-        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-4 text-xs text-white/65 sm:px-8">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="font-mono font-semibold text-white tabular-nums">
-              {data.confidentialTxsWithPlaintextAmountLeak}
-            </span>
-            <span>plaintext leaks</span>
-          </span>
-          <span aria-hidden="true" className="text-white/25">
-            ·
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="font-mono font-semibold text-white tabular-nums">{data.sameRungDeltaGas}</span>
-            <span>proof gas diff</span>
-          </span>
-          <span aria-hidden="true" className="text-white/25">
-            ·
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="font-mono font-semibold text-white tabular-nums">~{data.medianConfirmSec.toFixed(1)}s</span>
-            <span>BSC Testnet</span>
-          </span>
-          <span aria-hidden="true" className="text-white/25">
-            ·
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span>Sourcify</span>
-            <span className="font-mono font-semibold text-[#10B981]">exact_match</span>
-          </span>
-        </div>
-      </motion.div>
     </section>
   );
 }
