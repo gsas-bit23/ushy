@@ -371,10 +371,14 @@ function loadManifestAddresses(): { pocketRouter?: string; balanceProofDesk?: st
   }
 }
 
+// BSC Testnet nodes reject txs whose tip is below 0.1 gwei; fee estimation occasionally returns 0.05 gwei.
+const MIN_LIVE_FEE_WEI = 200_000_000n; // 0.2 gwei
+const FEE_GUARDED_CLIENTS = new WeakSet<object>();
+
 /**
- * BSC Testnet nodes reject txs whose tip is below 0.1 gwei, but the custom chain definition used by the
+ * BSC Testnet nodes reject txs whose tip is below 0.1 gwei, and the custom chain definition used by the
  * ephemeral subject wallets does not support EIP-1559 fee fields (viem: "Chain does not support EIP-1559 fees").
- * So raise low fees by setting a legacy gasPrice and strip any EIP-1559 fields instead of adding them.
+ * So raise low fees by setting a legacy gasPrice (>= 0.2 gwei) and strip any EIP-1559 fields instead of adding them.
  */
 function raiseLiveFeesToLegacyMinimum(req: Record<string, unknown>, min: bigint): Record<string, unknown> {
   const r = { ...req };
@@ -392,19 +396,33 @@ function raiseLiveFeesToLegacyMinimum(req: Record<string, unknown>, min: bigint)
   return r;
 }
 
+/**
+ * Wraps a viem wallet client so every live BSC Testnet tx (`writeContract`, `sendTransaction`,
+ * `deployContract`) uses legacy gasPrice >= MIN_LIVE_FEE_WEI with EIP-1559 fields stripped.
+ * Guarded with a WeakSet so wrapping the same client object twice is a no-op.
+ */
+function enforceMinFees<T extends object>(client: T): T {
+  if (FEE_GUARDED_CLIENTS.has(client)) return client;
+  FEE_GUARDED_CLIENTS.add(client);
+  const c = client as Record<string, unknown>;
+  for (const m of ['writeContract', 'sendTransaction', 'deployContract'] as const) {
+    const orig = c[m];
+    if (typeof orig !== 'function') continue;
+    c[m] = (req: Record<string, unknown> = {}, ...rest: unknown[]) => {
+      const r = raiseLiveFeesToLegacyMinimum(req, MIN_LIVE_FEE_WEI);
+      return (orig as (...args: unknown[]) => unknown).call(client, r, ...rest);
+    };
+  }
+  return client;
+}
+
 function createSubjectWalletClient(account: LocalAccount, rpcUrl: string) {
   const wc = createWalletClient({
     account,
     chain: BSC_TESTNET_VIEM_CHAIN,
     transport: http(rpcUrl),
   });
-  const MIN = 200_000_000n;
-  const origWrite = wc.writeContract.bind(wc);
-  const origSend = wc.sendTransaction.bind(wc);
-  const fix = (req: Record<string, unknown>) => raiseLiveFeesToLegacyMinimum(req, MIN);
-  (wc as unknown as Record<string, unknown>).writeContract = (req: Record<string, unknown>) => origWrite(fix(req) as never);
-  (wc as unknown as Record<string, unknown>).sendTransaction = (req: Record<string, unknown>) => origSend(fix(req) as never);
-  return wc;
+  return enforceMinFees(wc);
 }
 
 function renderMarkdown(report: BenchmarkReport): string {
@@ -596,21 +614,6 @@ async function main() {
     : 'LIVE BSC TESTNET (chain 97)';
 
   const wallets = await viem.getWalletClients();
-  // BSC Testnet nodes reject txs whose tip is below 0.1 gwei; fee estimation occasionally returns 0.05 gwei.
-  // Enforce a minimum maxFeePerGas / maxPriorityFeePerGas on every live transaction (incl. ephemeral subject wallets).
-  const MIN_LIVE_FEE_WEI = 200_000_000n; // 0.2 gwei
-  function enforceMinFees<T extends Record<string, unknown>>(client: T): T {
-    const c = client as unknown as { writeContract?: (...a: unknown[]) => Promise<unknown>; sendTransaction?: (...a: unknown[]) => Promise<unknown> };
-    for (const m of ['writeContract', 'sendTransaction'] as const) {
-      const orig = c[m];
-      if (typeof orig !== 'function') continue;
-      (c as Record<string, unknown>)[m] = (req: Record<string, unknown>, ...rest: unknown[]) => {
-        const r = raiseLiveFeesToLegacyMinimum(req, MIN_LIVE_FEE_WEI);
-        return orig.call(client, r, ...rest);
-      };
-    }
-    return client;
-  }
   if (wallets.length === 0) {
     console.error(
       isLocalMock
@@ -643,8 +646,8 @@ async function main() {
   const isWalletClient = (who: SignerLike): who is TxSenderWallet => 'writeContract' in who;
   const addressOf = (who: SignerLike): Address => (isWalletClient(who) ? who.account.address : who.address);
 
-  if ((await publicClient.getChainId()) === 97) {
-    for (const w of wallets) enforceMinFees(w as unknown as Record<string, unknown>);
+  if (chainId === 97) {
+    for (const w of wallets) enforceMinFees(w);
   }
   const alice = wallets[0];
   let bobAddress: Address;
@@ -875,10 +878,14 @@ async function main() {
     relayerWallet = wallets[8] ?? alice;
   }
 
-  const router = await viem.getContractAt('PocketRouter', routerAddress);
-  const desk = await viem.getContractAt('BalanceProofDesk', deskAddress);
-  const cToken = await viem.getContractAt('MockConfidentialToken', cTokenAddress);
-  const erc20 = await viem.getContractAt('MockERC20', erc20Address);
+  // Bind contract instances explicitly to `alice` (already wrapped with enforceMinFees on chain 97;
+  // untouched on local mock chain 31337). Without `client`, hardhat-viem's getContractAt builds each
+  // instance on a separate default wallet client (getDefaultWalletClient) that bypasses enforceMinFees.
+  const contractClient = { public: publicClient, wallet: alice };
+  const router = await viem.getContractAt('PocketRouter', routerAddress, { client: contractClient });
+  const desk = await viem.getContractAt('BalanceProofDesk', deskAddress, { client: contractClient });
+  const cToken = await viem.getContractAt('MockConfidentialToken', cTokenAddress, { client: contractClient });
+  const erc20 = await viem.getContractAt('MockERC20', erc20Address, { client: contractClient });
 
   const knownContracts: KnownContractAbi[] = [
     { label: 'PocketRouter', address: routerAddress, abi: routerAbi },

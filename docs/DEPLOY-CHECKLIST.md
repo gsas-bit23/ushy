@@ -141,7 +141,7 @@ Manual end-to-end smoke test checklist on BSC Testnet:
 
 ---
 
-## 5. Day 3 Live BSC Testnet Status (Dec 24 2026)
+## 5. Live BSC Testnet Status (deployed Dec 24 2026; benchmark re-run Dec 25 2026)
 
 - [x] Deployed `PocketRouter` at `0x74989BF4e70f4886EeeaeD0a1d52cB698248b498` (tx `0xd3a4626cd11ceb4bf697df94f70156cae227d97e19d455193df89b392347706e`, block 150,323,097, 2,926,686 gas).
 - [x] Deployed `BalanceProofDesk` at `0xA10Fdd2EFc21B4AbA2E30013A76EeAa1bE067639` (tx `0xebc4a9e1abf0a7546f73e8ceac30c55ab991c9540b179bdda2809f6e4ec25dc8`, block 150,323,112, 1,436,321 gas).
@@ -150,9 +150,9 @@ Manual end-to-end smoke test checklist on BSC Testnet:
   - https://sourcify.dev/server/repo-ui/97/0x74989BF4e70f4886EeeaeD0a1d52cB698248b498
   - https://sourcify.dev/server/repo-ui/97/0xA10Fdd2EFc21B4AbA2E30013A76EeAa1bE067639
   - BscScan testnet source verification was not submitted (no explorer API key configured).
-- [x] Live benchmark `npm run bench:testnet` completed: 13 audited transactions, 7,265,152 gas, 0.0008332399 tBNB. `confidentialTxsWithPlaintextAmountLeak = 0`, `baselineTxsWithPlaintextAmountLeak = 1`. Live same-rung `proveBalance` true vs false: 460,752 vs 460,752 gas, delta **0**. Local mock files were not overwritten.
-- [ ] Zama testnet relayer user-decryption: **unavailable** (HTTP 503 `readiness_check_timed_out`), including a retry on a ~68-minute-old settled handle. `openClaimZeroTbnbCheck.passed = false` and the accountant receipt-decryption check could not be demonstrated; accountant scoping was confirmed from ACL state instead. Re-run the decryption checks once the relayer serves BSC Testnet ciphertexts.
-- [ ] Subject tBNB sweep failed ("Chain does not support EIP-1559 fees"); `0.000406172 tBNB` remains on each of the two in-memory subject wallets (`0.000812344 tBNB` total, unrecoverable). Fix the sweep fee fields before the next live run.
+- [x] Live benchmark `npm run bench:testnet` re-run on Dec 25 2026 (generated `2026-12-25T16:21:42.456Z`) completed: 13 audited transactions, 7,265,080 gas, 0.001453016 tBNB at 0.2 gwei. `confidentialTxsWithPlaintextAmountLeak = 0`, `baselineTxsWithPlaintextAmountLeak = 1`. Live same-rung `proveBalance` true vs false: 460,752 vs 460,752 gas, delta **0**. Local mock files were not overwritten.
+- [x] Zama testnet relayer user-decryption: **succeeded** on Dec 25 2026 (`liveDecryption.available = true`, `errors = []`). `openClaimZeroTbnbCheck.passed = true` (recipient decrypted receipt and cUSDC balance `567891234`), proof answers decrypted to `true` / `false` as expected, subject balances decrypted to `1500` / `500` cUSDC, and `accountantScopingCheck.decryptedReceiptBeforeRevoke = true`. The Dec 24 2026 run had failed with HTTP 503 `readiness_check_timed_out`.
+- [x] Subject tBNB sweep succeeded on Dec 25 2026: both fresh subjects returned `0.000401972 tBNB` each to the deployer and hold `0` tBNB. History: the Dec 24 2026 sweep failed ("Chain does not support EIP-1559 fees"), leaving `0.000406172 tBNB` on each of those two in-memory subject wallets (`0.000812344 tBNB` total, unrecoverable).
 - [x] Live JSON copied to `web/public/benchmarks/latest-bsc-testnet.json`.
 - [ ] Live UI smoke test in a browser wallet and Vercel preview: not done in this step.
-- Deployer `0x6f9ac937d6621226943fd3bb9a5b7e33ec81a616` balance after everything: **0.09590714959 tBNB** of the 0.1 tBNB faucet deposit.
+- Deployer `0x6f9ac937d6621226943fd3bb9a5b7e33ec81a616` balance after the Dec 25 2026 re-run: **0.0934751168025 tBNB** (0.09590714959 tBNB before it; the Dec 25 runs spent 0.0024320327875 tBNB in total, including one earlier attempt that stopped at `reclaimExpired` on a rejected 0.05 gwei tip).

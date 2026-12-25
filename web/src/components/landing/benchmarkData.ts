@@ -31,13 +31,13 @@ export const VERIFIED_FALLBACK_BENCHMARK: LandingBenchmarkSummary = {
   totalBenchmarkTransactions: 13,
   confidentialTxsWithPlaintextAmountLeak: 0,
   baselineErc20GasUsed: 52153,
-  sendPrivateGasUsed: 836107,
+  sendPrivateGasUsed: 836095,
   sendPrivateGasRatioVsErc20: 16.03,
   sameRungColdTrueGas: 460752,
   sameRungColdFalseGas: 460752,
   sameRungDeltaGas: 0,
   medianConfirmSec: 4.1,
-  confirmRangeLabel: '4.07–4.19 s',
+  confirmRangeLabel: '4.07–4.17 s',
   sameRungComparison: {
     rung: 3,
     coldTrueGas: 460752,
@@ -46,12 +46,12 @@ export const VERIFIED_FALLBACK_BENCHMARK: LandingBenchmarkSummary = {
   },
   gasChartRows: [
     { step: 'USDCMock.transfer (baseline)', gasUsed: 52153, plaintextAmountLeaked: true },
-    { step: 'PocketRouter.sendPrivate', gasUsed: 836107, plaintextAmountLeaked: false },
-    { step: 'PocketRouter.sendWithDecoys (3 legs)', gasUsed: 1904390, plaintextAmountLeaked: false },
-    { step: 'PocketRouter.createClaimLink', gasUsed: 688895, plaintextAmountLeaked: false },
+    { step: 'PocketRouter.sendPrivate', gasUsed: 836095, plaintextAmountLeaked: false },
+    { step: 'PocketRouter.sendWithDecoys (3 legs)', gasUsed: 1904366, plaintextAmountLeaked: false },
+    { step: 'PocketRouter.createClaimLink', gasUsed: 688883, plaintextAmountLeaked: false },
     { step: 'PocketRouter.claimFor (relayed)', gasUsed: 652657, plaintextAmountLeaked: false },
     { step: 'PocketRouter.reclaimExpired', gasUsed: 403628, plaintextAmountLeaked: false },
-    { step: 'PocketRouter.createOpenClaimLink', gasUsed: 664861, plaintextAmountLeaked: false },
+    { step: 'PocketRouter.createOpenClaimLink', gasUsed: 664837, plaintextAmountLeaked: false },
     { step: 'PocketRouter.claimOpenLink (relayed zero-tBNB)', gasUsed: 645756, plaintextAmountLeaked: false },
     { step: 'PocketRouter.reclaimExpiredOpenLink', gasUsed: 401611, plaintextAmountLeaked: false },
     {
@@ -109,7 +109,7 @@ export function parseLandingBenchmark(raw: RawBenchmarkJson): LandingBenchmarkSu
     .filter((v): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0);
 
   const minSec = submitMsList.length ? Math.min(...submitMsList) / 1000 : 4.07;
-  const maxSec = submitMsList.length ? Math.max(...submitMsList) / 1000 : 4.19;
+  const maxSec = submitMsList.length ? Math.max(...submitMsList) / 1000 : 4.17;
   const medianSec = submitMsList.length ? computeMedian(submitMsList) / 1000 : 4.1;
 
   const comp = raw.sideChannelChecks?.proveBalance?.controlledSameRungComparison;
@@ -130,7 +130,7 @@ export function parseLandingBenchmark(raw: RawBenchmarkJson): LandingBenchmarkSu
     totalBenchmarkTransactions: raw.summary?.totalBenchmarkTransactions ?? txs.length ?? 13,
     confidentialTxsWithPlaintextAmountLeak: raw.summary?.confidentialTxsWithPlaintextAmountLeak ?? 0,
     baselineErc20GasUsed: raw.summary?.baselineErc20GasUsed ?? 52153,
-    sendPrivateGasUsed: raw.summary?.sendPrivateGasUsed ?? 836107,
+    sendPrivateGasUsed: raw.summary?.sendPrivateGasUsed ?? 836095,
     sendPrivateGasRatioVsErc20: raw.summary?.sendPrivateGasRatioVsErc20 ?? 16.03,
     sameRungColdTrueGas: coldTrueGas,
     sameRungColdFalseGas: coldFalseGas,

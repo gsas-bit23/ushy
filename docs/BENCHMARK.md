@@ -2,7 +2,7 @@
 
 > **Status separation:**
 > - **Local Mock Baseline (`chainId 31337`):** **Completed** (`benchmarks/latest-local-mock.json`, `benchmarks/latest-local-mock.md`). Numbers below from `chainId 31337` are **LOCAL MOCK ONLY** and must **never** be cited as live BSC Testnet metrics.
-> - **Live BSC Testnet (`chainId 97`):** **Completed on Dec 24 2026** (`benchmarks/latest-bsc-testnet.json`, `benchmarks/latest-bsc-testnet.md`). See section 5 for the real live results. Note: Zama testnet relayer **user-decryption was unavailable** during the live run (HTTP 503 `readiness_check_timed_out`), so decrypted-value checks are recorded as unavailable, not passed.
+> - **Live BSC Testnet (`chainId 97`):** **Re-run on Dec 25 2026** (`benchmarks/latest-bsc-testnet.json`, `benchmarks/latest-bsc-testnet.md`, generated `2026-12-25T16:21:42.456Z`). See section 5 for the real live results. Zama testnet relayer **user-decryption succeeded** in this run (`liveDecryption.available = true`, no errors), so the decrypted-value checks passed. The earlier Dec 24 2026 run had hit HTTP 503 `readiness_check_timed_out`.
 
 ---
 
@@ -112,9 +112,9 @@ Full tables live in [`benchmarks/latest-local-mock.md`](../benchmarks/latest-loc
 
 ---
 
-## 5. Live BSC Testnet Results (`chainId 97`, Dec 24 2026)
+## 5. Live BSC Testnet Results (`chainId 97`, Dec 25 2026 re-run)
 
-Full tables: [`benchmarks/latest-bsc-testnet.md`](../benchmarks/latest-bsc-testnet.md), [`benchmarks/latest-bsc-testnet.json`](../benchmarks/latest-bsc-testnet.json). Raw console output: [`reports/bench-testnet-day3.txt`](../reports/bench-testnet-day3.txt).
+Full tables: [`benchmarks/latest-bsc-testnet.md`](../benchmarks/latest-bsc-testnet.md), [`benchmarks/latest-bsc-testnet.json`](../benchmarks/latest-bsc-testnet.json). Raw console output of the earlier Dec 24 2026 run: [`reports/bench-testnet-day3.txt`](../reports/bench-testnet-day3.txt).
 
 ### Deployed contracts (Solc `0.8.27`, optimizer 200, Cancun)
 | Contract | Address | Deploy tx | Block | Gas used |
@@ -127,21 +127,21 @@ Both are verified on Sourcify with **`exact_match`** for creation and runtime by
 ### Live vs local mock
 | Step | Live gas | Local mock gas | Live calldata (B) | Local calldata (B) | Live logs / raw log B | Live submit->mined (ms) | Amount leaked | Secret/key leaked |
 |---|---:|---:|---:|---:|---:|---:|:---:|:---:|
-| Public ERC-20 `transfer` (baseline) | 52,153 | 51,589 | 68 | 68 | 1 / 128 | 4,080 | **YES** | No |
-| `sendPrivate` | 836,107 (16.03x) | 1,286,777 | 420 | 516 | 20 / 3,360 | 4,109 | No | No |
-| `sendWithDecoys` (3 legs) | 1,904,390 (36.52x) | 2,876,662 | 580 | 740 | 60 / 10,272 | 4,186 | No | No |
-| `createClaimLink` | 688,895 | 1,149,936 | 420 | 516 | 18 / 3,040 | 4,096 | No | No |
-| `claimFor` (relayed) | 652,657 | 923,074 | 292 | 292 | 19 / 2,848 | 4,114 | No | Input only (by design) |
-| `reclaimExpired` | 403,628 | 674,195 | 36 | 36 | 15 / 2,240 | 4,126 | No | No |
-| `createOpenClaimLink` | 664,861 | 1,100,390 | 420 | 516 | 18 / 3,072 | 4,097 | No | No |
-| `claimOpenLink` (relayed, zero-tBNB) | 645,756 | 916,188 | 260 | 260 | 20 / 3,008 | 4,085 | No | No |
-| `reclaimExpiredOpenLink` | 401,611 | 672,178 | 36 | 36 | 15 / 2,240 | 4,106 | No | No |
-| `proveBalance` (true, rung 3, cold) | 460,752 | 654,737 | 68 | 68 | 8 / 1,280 | 4,095 | No | No |
-| `proveBalance` (false, rung 3, cold) | 460,752 | 634,846 | 68 | 68 | 8 / 1,280 | 4,140 | No | No |
-| ACL accountant grant | 55,667 | 55,649 | 100 | 100 | 1 / 224 | 4,098 | No | No |
-| ACL accountant revoke | 37,923 | 37,928 | 68 | 68 | 1 / 192 | 4,066 | No | No |
+| Public ERC-20 `transfer` (baseline) | 52,153 | 51,589 | 68 | 68 | 1 / 128 | 4,072 | **YES** | No |
+| `sendPrivate` | 836,095 (16.03x) | 1,286,777 | 420 | 516 | 20 / 3,360 | 4,072 | No | No |
+| `sendWithDecoys` (3 legs) | 1,904,366 (36.51x) | 2,876,662 | 580 | 740 | 60 / 10,272 | 4,171 | No | No |
+| `createClaimLink` | 688,883 | 1,149,936 | 420 | 516 | 18 / 3,040 | 4,077 | No | No |
+| `claimFor` (relayed) | 652,657 | 923,074 | 292 | 292 | 19 / 2,848 | 4,091 | No | Input only (by design) |
+| `reclaimExpired` | 403,628 | 674,195 | 36 | 36 | 15 / 2,240 | 4,082 | No | No |
+| `createOpenClaimLink` | 664,837 | 1,100,390 | 420 | 516 | 18 / 3,072 | 4,093 | No | No |
+| `claimOpenLink` (relayed, zero-tBNB) | 645,756 | 916,188 | 260 | 260 | 20 / 3,008 | 4,087 | No | No |
+| `reclaimExpiredOpenLink` | 401,611 | 672,178 | 36 | 36 | 15 / 2,240 | 4,095 | No | No |
+| `proveBalance` (true, rung 3, cold) | 460,752 | 654,737 | 68 | 68 | 8 / 1,280 | 4,093 | No | No |
+| `proveBalance` (false, rung 3, cold) | 460,752 | 634,846 | 68 | 68 | 8 / 1,280 | 4,118 | No | No |
+| ACL accountant grant | 55,667 | 55,649 | 100 | 100 | 1 / 224 | 4,078 | No | No |
+| ACL accountant revoke | 37,923 | 37,928 | 68 | 68 | 1 / 192 | 4,067 | No | No |
 
-- 13 audited transactions, **7,265,152** total gas, **0.0008332399 tBNB**. Live confidential calls cost less gas than the local mock; the smaller live calldata on input-carrying calls comes from the real ZK input proof encoding.
+- 13 audited transactions, **7,265,080** total gas, **0.001453016 tBNB** (every live transaction paid 0.2 gwei). Live confidential calls cost less gas than the local mock; the smaller live calldata on input-carrying calls comes from the real ZK input proof encoding.
 - Plaintext amount leaks on confidential transactions: **0** (baseline public transfer: 1). Secrets in logs: **0**. Secret in input: **1** (`claimFor`, the bound-link secret, by design).
 - Every live transaction was mined about 4.1 s after submission.
 - Decoy legs: all 3 legs have identical `PrivateSent` and `ConfidentialTransfer` shapes with distinct handles. Honest limitation unchanged: the batch event, the 3 recipient addresses, and each decoy recipient's own $0 receipt remain visible.
@@ -156,20 +156,21 @@ Both are verified on Sourcify with **`exact_match`** for creation and runtime by
 | `calldataBytes` | 68 | 68 | identical |
 | event topic shape | `BalanceProven`, 4 topics, 32 B data | same | identical |
 
-- Transactions: true `0xfb13dfe987bb2d9593d4aeb8f1b9de71ada917d9855865f3d03ca6069e2aefa2` (block 150,331,537), false `0x6fe3e9a7d0a66717f684eb9ecdd97e9a2bb7ba7bc29f4dd7be4d3ab0b3e23f92` (block 150,331,750). Both succeeded (status 1), re-checked directly from receipts.
+- Transactions: true `0x11c883be1b31dbb5f60845f1b35905a82535fd5bb35097c7ced4033e0b14e8b0` (block 150,566,133), false `0xc951bb3b659e890236ba34bb22520314c812099ff6864a18a878a98d38bcc053` (block 150,566,163).
 - The log address sequence and topic0 sequence are identical; answer handles are distinct.
 - This confirms the local-mock gas gap (19,891 / 59,691 gas) came from the mock's plaintext `CleartextDB` storage and does not exist on live BSC Testnet.
-- Caveat: the decrypted true/false answers and the subjects' balances could not be read back, because live user-decryption was unavailable (below). The expected results rest on the wrap amounts sent to each fresh subject (1,500 vs 500 cUSDC) and on both proofs succeeding.
+- Decrypted read-back: the true proof decrypted to `true` and the false proof to `false`; `subjectTrue` (`0x7Bae7c0AA67FEE7968953AD4E106a8b84CEC37e8`) decrypted balance `1500` cUSDC and `subjectFalse` (`0xB9C58AF527c22B9e4F75a6d5671aFF1174748c48`) decrypted balance `500` cUSDC, matching the wrap amounts.
 
-### Zama testnet relayer user-decryption: UNAVAILABLE
-- Every live `user-decrypt` call in the final run returned HTTP 503 `readiness_check_timed_out` ("Ciphertext not ready for decryption on the gateway chain").
-- A separate retry at about 4:06 PM PKT on an older settled handle (PocketRouter receipt #1, created about 68 minutes earlier) also failed with the same 503 after 91 s. So this is not just short indexing lag for fresh ciphertexts.
-- Consequences recorded honestly: `openClaimZeroTbnbCheck.passed = false` (recipient native balance was 0 before and after, but the received amount could not be decrypted), and `accountantScopingCheck.decryptedReceiptBeforeRevoke = false` (could not be demonstrated by decryption).
-- Accountant scoping was instead checked directly on the ACL contract: after the grant (blocks 150,331,962 to 150,332,174) the accountant was delegated for the PocketRouter receipt handle (`true`) and not for Alice's cUSDC balance handle (`false`); after the revoke (block 150,332,175) the receipt delegation was `false`.
+### Zama testnet relayer user-decryption: SUCCEEDED (Dec 25 2026)
+- Every live `user-decrypt` check in the Dec 25 2026 run succeeded (`liveDecryption.available = true`, `errors = []`).
+- Before the full run, a read-only check decrypted two settled handles from Dec 24: the deployer `cUSDCMock` balance handle and PocketRouter receipt #1 (created Dec 24 2026, 14:57 PKT), which decrypted to `123456789` (`123.456789` cUSDC).
+- `openClaimZeroTbnbCheck.passed = true`: the fresh recipient `0x778cAF4dac3e969Fd48B98b4766b9dE82f79D547` had native balance `0` wei before and `0` wei after, and decrypted both its receipt and its cUSDC balance as `567891234` (`567.891234` cUSDC).
+- `accountantScopingCheck`: decrypted receipt before revoke = `true`, blocked on cUSDC balance handle = `true`, blocked after revoke = `true`.
+- History: in the Dec 24 2026 run, every live `user-decrypt` call returned HTTP 503 `readiness_check_timed_out` ("Ciphertext not ready for decryption on the gateway chain"), including a separate retry at about 4:06 PM PKT on PocketRouter receipt #1 when it was about 68 minutes old (same 503 after 91 s).
 
 ### Leftover subject tBNB
-- The final sweep failed for both fresh proof subjects: the sweep sent EIP-1559 fee fields after the minimum-fee guard rewrote them, and the BSC Testnet chain definition rejected them ("Chain does not support EIP-1559 fees").
-- `0.000406172 tBNB` remains on each of `subjectTrue` (`0xD38BB82c8A792c958f7de41e98F8e3cC569CAc41`) and `subjectFalse` (`0x2B6EA5806d97dBCEf81A5a00B527Ea927740AfF9`). Their keys were held only in memory, so these funds cannot be recovered. Total stranded: `0.000812344 tBNB`.
+- Dec 25 2026 run: the final sweep succeeded. Both fresh proof subjects (`subjectTrue` `0x7Bae7c0AA67FEE7968953AD4E106a8b84CEC37e8`, `subjectFalse` `0xB9C58AF527c22B9e4F75a6d5671aFF1174748c48`) returned `0.000401972 tBNB` each to the deployer and now hold `0` tBNB.
+- History (Dec 24 2026 run): the sweep failed for both fresh proof subjects because it sent EIP-1559 fee fields that the BSC Testnet chain definition rejected ("Chain does not support EIP-1559 fees"). `0.000406172 tBNB` remains on each of those Dec 24 subjects (`0xD38BB82c8A792c958f7de41e98F8e3cC569CAc41`, `0x2B6EA5806d97dBCEf81A5a00B527Ea927740AfF9`); their keys were held only in memory, so these funds cannot be recovered. Total stranded: `0.000812344 tBNB`.
 
 ---
 
