@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, ExternalLink, Gift } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Gift, Loader2, Sparkles } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -18,7 +18,6 @@ import {
   BSC_TESTNET_CHAIN_ID,
   OPEN_CLAIM_EIP712_TYPES,
   POCKET_ROUTER_ADDRESS,
-  RELAYER_API_URL,
 } from '@/lib/config';
 import { friendlyError, shortAddress } from '@/lib/format';
 
@@ -30,11 +29,56 @@ interface OpenLinkStatus {
   reclaimed: boolean;
 }
 
+interface FreeClaimResponse {
+  ok?: boolean;
+  txHash?: string;
+  explorerUrl?: string;
+  status?: 'confirmed' | 'pending';
+  error?: string;
+  code?: string;
+}
+
+type FreeGasAvailability = 'loading' | 'available' | 'unavailable';
+
 const TACTILE_SPRING = {
   type: 'spring' as const,
   stiffness: 430,
   damping: 32,
 };
+
+function friendlyFreeClaimError(code?: string): string {
+  switch (code) {
+    case 'LINK_ALREADY_CLAIMED':
+      return 'This payment link has already been claimed.';
+    case 'CLAIM_IN_PROGRESS':
+      return 'This payment link is already being claimed. Wait a moment and refresh.';
+    case 'LINK_RETURNED':
+      return 'This payment link was returned to the sender.';
+    case 'LINK_EXPIRED':
+      return 'This payment link has expired.';
+    case 'LINK_NOT_FOUND':
+      return 'This payment link could not be found.';
+    case 'RATE_LIMITED':
+      return 'Too many tries right now. Wait a moment and try again, or claim with your wallet.';
+    case 'RELAY_DISABLED':
+    case 'RELAY_LOW_BALANCE':
+    case 'RELAY_GAS_CAP_EXCEEDED':
+      return "Free gas isn't available right now. Claim with your wallet instead.";
+    case 'INVALID_RECIPIENT':
+      return 'Enter a valid receiving wallet address.';
+    case 'CLAIM_REJECTED':
+    case 'INVALID_SIGNATURE':
+    case 'INVALID_DEADLINE':
+      return 'This claim could not be verified. Check the link and try again.';
+    case 'TX_REVERTED':
+      return 'This claim could not be completed. The link may have already been claimed or expired.';
+    case 'NETWORK_UNAVAILABLE':
+    case 'SUBMISSION_FAILED':
+      return 'Network is busy right now. Please try again or claim with your wallet.';
+    default:
+      return 'Free claim could not be completed. Try again or claim with your wallet.';
+  }
+}
 
 export default function ClaimPage() {
   const { address, chainId, isConnected } = useAccount();
@@ -47,12 +91,16 @@ export default function ClaimPage() {
 
   const [parsed, setParsed] = useState<ParsedClaimFragment | null>(null);
   const [manualPaste, setManualPaste] = useState('');
-  const [claimMode, setClaimMode] = useState<'direct' | 'relay'>('direct');
-  const [relayRecipient, setRelayRecipient] = useState('');
+  const [freeGasState, setFreeGasState] = useState<FreeGasAvailability>('loading');
+  const [claimMode, setClaimMode] = useState<'free' | 'wallet'>('wallet');
+  const [userPickedMode, setUserPickedMode] = useState(false);
+  const [freeRecipient, setFreeRecipient] = useState('');
   const [openStatus, setOpenStatus] = useState<OpenLinkStatus | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [txHash, setTxHash] = useState<string | null>(null);
+  const [txStatus, setTxStatus] = useState<'confirmed' | 'pending'>('confirmed');
+  const [txExplorerUrl, setTxExplorerUrl] = useState<string | null>(null);
 
   useEffect(() => {
     const syncFromHash = () => {
@@ -62,6 +110,38 @@ export default function ClaimPage() {
     window.addEventListener('hashchange', syncFromHash);
     return () => window.removeEventListener('hashchange', syncFromHash);
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function checkFreeGas() {
+      try {
+        const res = await fetch('/api/claim-relay', { cache: 'no-store' });
+        if (!res.ok) {
+          if (!cancelled) setFreeGasState('unavailable');
+          return;
+        }
+        const data = (await res.json()) as { available?: boolean };
+        if (!cancelled) {
+          setFreeGasState(data.available === true ? 'available' : 'unavailable');
+        }
+      } catch {
+        if (!cancelled) setFreeGasState('unavailable');
+      }
+    }
+    void checkFreeGas();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (userPickedMode) return;
+    if (parsed?.type === 'open' && freeGasState === 'available') {
+      setClaimMode('free');
+    } else if (parsed?.type === 'bound' || freeGasState === 'unavailable') {
+      setClaimMode('wallet');
+    }
+  }, [parsed, freeGasState, userPickedMode]);
 
   const derivedClaimSigner = useMemo(() => {
     if (!parsed || parsed.type !== 'open') return null;
@@ -99,6 +179,11 @@ export default function ClaimPage() {
     };
   }, [routerAddress, publicClient, parsed]);
 
+  const isOpenExpired = useMemo(() => {
+    if (!openStatus) return false;
+    return BigInt(Math.floor(Date.now() / 1000)) > openStatus.expiresAt;
+  }, [openStatus]);
+
   const handleLoadPastedLink = useCallback(() => {
     setError(null);
     const trimmed = manualPaste.trim();
@@ -109,13 +194,23 @@ export default function ClaimPage() {
       setError('That does not look like a valid claim link.');
       return;
     }
+    setUserPickedMode(false);
+    setTxHash(null);
+    setTxExplorerUrl(null);
     setParsed(result);
     setManualPaste('');
   }, [manualPaste]);
 
+  const handleSelectMode = useCallback((mode: 'free' | 'wallet') => {
+    setUserPickedMode(true);
+    setClaimMode(mode);
+    setError(null);
+  }, []);
+
   const handleDirectClaim = useCallback(async () => {
     setError(null);
     setTxHash(null);
+    setTxExplorerUrl(null);
 
     if (!parsed) return;
     if (!routerAddress || !publicClient) {
@@ -162,7 +257,10 @@ export default function ClaimPage() {
 
         setBusy('Depositing…');
         await publicClient.waitForTransactionReceipt({ hash });
+        setTxStatus('confirmed');
         setTxHash(hash);
+        setTxExplorerUrl(`${BSCSCAN_TESTNET_URL}/tx/${hash}`);
+        setOpenStatus((prev) => (prev ? { ...prev, claimed: true } : prev));
       } else {
         setBusy('Preparing claim…');
         const nonce = await publicClient.readContract({
@@ -197,7 +295,9 @@ export default function ClaimPage() {
 
         setBusy('Depositing…');
         await publicClient.waitForTransactionReceipt({ hash });
+        setTxStatus('confirmed');
         setTxHash(hash);
+        setTxExplorerUrl(`${BSCSCAN_TESTNET_URL}/tx/${hash}`);
       }
     } catch (err) {
       setError(friendlyError(err));
@@ -206,30 +306,46 @@ export default function ClaimPage() {
     }
   }, [parsed, routerAddress, publicClient, onBscTestnet, address, writeContractAsync, signTypedDataAsync]);
 
-  const handleRelayedClaim = useCallback(async () => {
+  const handleFreeGasClaim = useCallback(async () => {
     setError(null);
     setTxHash(null);
+    setTxExplorerUrl(null);
 
     if (!parsed || parsed.type !== 'open') {
-      setError('No-gas claiming is available for open claim links.');
+      setError('Free gas claiming is available for open payment links.');
       return;
     }
-    if (!RELAYER_API_URL || !routerAddress || !publicClient) {
-      setError('No-gas claiming is not enabled yet.');
+    if (!routerAddress) {
+      setError('Contracts are awaiting BSC Testnet deployment.');
       return;
     }
-    const targetRecipient = relayRecipient.trim() || address || '';
-    if (!isAddress(targetRecipient)) {
-      setError('Enter a valid destination wallet address.');
+    if (freeGasState !== 'available') {
+      setError("Free gas isn't available right now. Claim with your wallet instead.");
+      return;
+    }
+
+    const targetRecipient = freeRecipient.trim();
+    if (!isAddress(targetRecipient, { strict: false })) {
+      setError('Enter a valid receiving wallet address.');
       return;
     }
 
     try {
-      const block = await publicClient.getBlock();
-      const deadline = block.timestamp + 600n;
+      setBusy('Signing claim…');
+      let nowTs = BigInt(Math.floor(Date.now() / 1000));
+      if (publicClient) {
+        try {
+          const block = await publicClient.getBlock();
+          if (block.timestamp > nowTs) {
+            nowTs = block.timestamp;
+          }
+        } catch {
+          // Fall back to local clock if RPC block lookup fails.
+        }
+      }
+      const deadline = nowTs + 600n;
       const ephemeralAccount = privateKeyToAccount(parsed.ephemeralKey);
 
-      setBusy('Signing claim…');
       const signature = await ephemeralAccount.signTypedData({
         domain: {
           name: 'PocketRouter',
@@ -246,8 +362,8 @@ export default function ClaimPage() {
         },
       });
 
-      setBusy('Claiming…');
-      const response = await fetch(`${RELAYER_API_URL.replace(/\/$/, '')}/claim-open`, {
+      setBusy('Claiming with free gas…');
+      const response = await fetch('/api/claim-relay', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -255,34 +371,61 @@ export default function ClaimPage() {
           recipient: targetRecipient,
           deadline: deadline.toString(),
           signature,
+          chainId: BSC_TESTNET_CHAIN_ID,
         }),
       });
+
+      let payload: FreeClaimResponse = {};
+      try {
+        payload = (await response.json()) as FreeClaimResponse;
+      } catch {
+        payload = {};
+      }
+
       if (!response.ok) {
-        const text = await response.text();
-        throw new Error(text || 'Relayer rejected the claim request.');
+        if (
+          payload.code === 'RELAY_DISABLED' ||
+          payload.code === 'RELAY_LOW_BALANCE' ||
+          payload.code === 'RELAY_GAS_CAP_EXCEEDED'
+        ) {
+          setFreeGasState('unavailable');
+        }
+        setError(friendlyFreeClaimError(payload.code));
+        return;
       }
-      const payload = (await response.json()) as { txHash?: string };
+
       if (payload.txHash) {
+        const status = response.status === 202 || payload.status === 'pending' ? 'pending' : 'confirmed';
+        setTxStatus(status);
         setTxHash(payload.txHash);
+        setTxExplorerUrl(payload.explorerUrl ?? `${BSCSCAN_TESTNET_URL}/tx/${payload.txHash}`);
+        if (status === 'confirmed') {
+          setOpenStatus((prev) => (prev ? { ...prev, claimed: true } : prev));
+        }
       }
-    } catch (err) {
-      setError(friendlyError(err));
+    } catch {
+      setError('Free claim could not be completed. Try again or claim with your wallet.');
     } finally {
       setBusy(null);
     }
-  }, [parsed, routerAddress, publicClient, relayRecipient, address]);
+  }, [parsed, routerAddress, freeGasState, freeRecipient, publicClient]);
 
-  const directDisabled =
-    !routerAddress || !onBscTestnet || Boolean(busy) || openStatus?.claimed || openStatus?.reclaimed;
-  const relayDisabled = !RELAYER_API_URL || !routerAddress || Boolean(busy) || parsed?.type !== 'open';
+  const linkClosed = Boolean(openStatus?.claimed || openStatus?.reclaimed || isOpenExpired);
+  const directDisabled = !routerAddress || !onBscTestnet || Boolean(busy) || linkClosed;
+  const freeDisabled =
+    freeGasState !== 'available' || !routerAddress || Boolean(busy) || parsed?.type !== 'open' || linkClosed;
 
   const statusText = openStatus
     ? openStatus.claimed
       ? 'Already claimed'
       : openStatus.reclaimed
         ? 'Returned to sender'
-        : 'Ready to claim'
+        : isOpenExpired
+          ? 'Expired'
+          : 'Ready to claim'
     : 'Ready to claim';
+
+  const activeMode: 'free' | 'wallet' = parsed?.type === 'open' ? claimMode : 'wallet';
 
   return (
     <div className="mx-auto max-w-xl space-y-6">
@@ -313,13 +456,13 @@ export default function ClaimPage() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.22 }}
-            className="space-y-5 rounded-[28px] border border-border-soft bg-surface p-6 shadow-2xs sm:p-8"
+            className="space-y-5 rounded-[28px] border border-border-soft bg-surface p-5 shadow-2xs sm:p-8"
           >
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-sage-soft text-sage-dark">
                 <Gift className="h-5 w-5" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h2 className="text-base font-semibold text-ink">Paste a claim link</h2>
                 <p className="text-xs text-ink-muted">Or open a claim URL directly in your browser.</p>
               </div>
@@ -332,7 +475,7 @@ export default function ClaimPage() {
                 onChange={(e) => setManualPaste(e.target.value)}
                 placeholder="Paste claim link"
                 aria-label="Claim link"
-                className="flex-1 rounded-2xl border border-border-soft bg-canvas px-4 py-3.5 font-mono text-xs text-ink placeholder:text-ink-muted/60 focus:border-ink/40 focus:outline-none"
+                className="min-w-0 flex-1 rounded-2xl border border-border-soft bg-canvas px-4 py-3.5 font-mono text-xs text-ink placeholder:text-ink-muted/60 focus:border-ink/40 focus:outline-none"
               />
               <motion.button
                 type="button"
@@ -360,7 +503,7 @@ export default function ClaimPage() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6 }}
             transition={TACTILE_SPRING}
-            className="space-y-6 rounded-[28px] border border-border-soft bg-surface p-6 shadow-2xs sm:p-8"
+            className="space-y-6 rounded-[28px] border border-border-soft bg-surface p-5 shadow-2xs sm:p-8"
           >
             <SealingEnvelope
               mode="reveal"
@@ -388,45 +531,118 @@ export default function ClaimPage() {
               </motion.div>
             )}
 
-            {/* Claim mode toggle */}
-            <div className="grid grid-cols-2 rounded-full bg-surface-muted p-1">
-              <button
-                type="button"
-                onClick={() => setClaimMode('direct')}
-                className={`relative rounded-full py-2.5 text-xs font-semibold transition-colors sm:text-sm ${
-                  claimMode === 'direct' ? 'text-ink' : 'text-ink-muted hover:text-ink'
-                }`}
-              >
-                {claimMode === 'direct' && (
-                  <motion.span
-                    layoutId="claim-mode-pill"
-                    transition={TACTILE_SPRING}
-                    className="absolute inset-0 rounded-full bg-surface shadow-xs"
-                    aria-hidden="true"
-                  />
-                )}
-                <span className="relative z-10">To my wallet</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setClaimMode('relay')}
-                className={`relative rounded-full py-2.5 text-xs font-semibold transition-colors sm:text-sm ${
-                  claimMode === 'relay' ? 'text-ink' : 'text-ink-muted hover:text-ink'
-                }`}
-              >
-                {claimMode === 'relay' && (
-                  <motion.span
-                    layoutId="claim-mode-pill"
-                    transition={TACTILE_SPRING}
-                    className="absolute inset-0 rounded-full bg-surface shadow-xs"
-                    aria-hidden="true"
-                  />
-                )}
-                <span className="relative z-10">No-gas claim</span>
-              </button>
-            </div>
+            {/* Open links support free gas or direct wallet claim; bound links use direct wallet claim only */}
+            {parsed.type === 'open' && (
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 rounded-full bg-surface-muted p-1">
+                  <button
+                    type="button"
+                    onClick={() => handleSelectMode('free')}
+                    className={`relative rounded-full px-3 py-2.5 text-xs font-semibold transition-colors sm:text-sm ${
+                      activeMode === 'free' ? 'text-ink' : 'text-ink-muted hover:text-ink'
+                    }`}
+                  >
+                    {activeMode === 'free' && (
+                      <motion.span
+                        layoutId="claim-mode-pill"
+                        transition={TACTILE_SPRING}
+                        className="absolute inset-0 rounded-full bg-surface shadow-xs"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="relative z-10 inline-flex items-center justify-center gap-1.5">
+                      <span>Free gas</span>
+                      {freeGasState === 'available' && (
+                        <span
+                          className="h-1.5 w-1.5 rounded-full bg-emerald-accent"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectMode('wallet')}
+                    className={`relative rounded-full px-3 py-2.5 text-xs font-semibold transition-colors sm:text-sm ${
+                      activeMode === 'wallet' ? 'text-ink' : 'text-ink-muted hover:text-ink'
+                    }`}
+                  >
+                    {activeMode === 'wallet' && (
+                      <motion.span
+                        layoutId="claim-mode-pill"
+                        transition={TACTILE_SPRING}
+                        className="absolute inset-0 rounded-full bg-surface shadow-xs"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="relative z-10">Your wallet</span>
+                  </button>
+                </div>
 
-            {claimMode === 'direct' ? (
+                {freeGasState === 'unavailable' && (
+                  <p className="px-1 text-xs leading-relaxed text-ink-muted">
+                    Free gas isn&apos;t available right now. Claim with your wallet instead.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {activeMode === 'free' && parsed.type === 'open' ? (
+              <div className="space-y-4">
+                {freeGasState === 'available' && (
+                  <div className="flex items-start gap-2.5 rounded-2xl border border-sage/20 bg-sage-soft/75 px-4 py-3 text-xs leading-relaxed text-sage-dark">
+                    <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    <span>We pay the network fee. No tBNB needed.</span>
+                  </div>
+                )}
+
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label htmlFor="free-claim-recipient" className="text-xs font-medium text-ink-muted">
+                      Receiving address
+                    </label>
+                    {isConnected && address && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFreeRecipient(address);
+                          setError(null);
+                        }}
+                        className="rounded-full border border-sage/30 bg-sage-soft px-3 py-1 text-[11px] font-semibold text-sage-dark transition-colors hover:bg-sage/20"
+                      >
+                        Use connected wallet
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    id="free-claim-recipient"
+                    type="text"
+                    value={freeRecipient}
+                    onChange={(e) => setFreeRecipient(e.target.value)}
+                    placeholder="Paste any 0x wallet address"
+                    autoComplete="off"
+                    spellCheck={false}
+                    className="w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3.5 font-mono text-xs text-ink placeholder:text-ink-muted/60 focus:border-ink/40 focus:outline-none sm:text-sm"
+                  />
+                  <p className="text-[11px] text-ink-muted">
+                    No wallet connection needed. Funds go straight to this address&apos;s private Pocket.
+                  </p>
+                </div>
+
+                <motion.button
+                  type="button"
+                  whileHover={!freeDisabled ? { y: -1 } : undefined}
+                  whileTap={!freeDisabled ? { scale: 0.985 } : undefined}
+                  transition={TACTILE_SPRING}
+                  onClick={handleFreeGasClaim}
+                  disabled={freeDisabled}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-obsidian px-4 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-ink/85 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {busy && <Loader2 className="h-4 w-4 animate-spin shrink-0" />}
+                  <span>{busy ? busy : 'Claim with free gas (0 tBNB needed)'}</span>
+                </motion.button>
+              </div>
+            ) : (
               <div className="space-y-4">
                 {!isConnected && (
                   <StatusBanner tone="info" title="Sign in to claim">
@@ -451,40 +667,10 @@ export default function ClaimPage() {
                   transition={TACTILE_SPRING}
                   onClick={handleDirectClaim}
                   disabled={directDisabled}
-                  className="w-full rounded-full bg-obsidian py-3.5 text-sm font-semibold text-white transition-colors hover:bg-ink/85 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-obsidian px-4 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-ink/85 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {busy ? busy : 'Claim money'}
-                </motion.button>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {!RELAYER_API_URL && (
-                  <p className="text-xs leading-relaxed text-ink-muted">
-                    No-gas claiming is not enabled yet. Use <strong>To my wallet</strong> instead.
-                  </p>
-                )}
-
-                <label className="block">
-                  <span className="text-xs font-medium text-ink-muted">Destination address</span>
-                  <input
-                    type="text"
-                    value={relayRecipient}
-                    onChange={(e) => setRelayRecipient(e.target.value)}
-                    placeholder={address ?? '0x…'}
-                    className="mt-1.5 w-full rounded-2xl border border-border-soft bg-canvas px-4 py-3.5 font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:border-ink/40 focus:outline-none"
-                  />
-                </label>
-
-                <motion.button
-                  type="button"
-                  whileHover={!relayDisabled ? { y: -1 } : undefined}
-                  whileTap={!relayDisabled ? { scale: 0.985 } : undefined}
-                  transition={TACTILE_SPRING}
-                  onClick={handleRelayedClaim}
-                  disabled={relayDisabled}
-                  className="w-full rounded-full bg-obsidian py-3.5 text-sm font-semibold text-white transition-colors hover:bg-ink/85 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {busy ? busy : 'Claim without gas'}
+                  {busy && <Loader2 className="h-4 w-4 animate-spin shrink-0" />}
+                  <span>{busy ? busy : 'Claim with your wallet'}</span>
                 </motion.button>
               </div>
             )}
@@ -528,17 +714,49 @@ export default function ClaimPage() {
 
       {txHash && (
         <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={TACTILE_SPRING}>
-          <StatusBanner tone="success" title="Money claimed">
-            <a
-              href={`${BSCSCAN_TESTNET_URL}/tx/${txHash}`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 underline"
-            >
-              <span>View on BscScan</span>
-              <ExternalLink className="h-3 w-3" />
-            </a>
-          </StatusBanner>
+          {txStatus === 'pending' ? (
+            <StatusBanner tone="info" title="Claim submitted">
+              <div className="space-y-1.5">
+                <p>
+                  Still confirming on the network.{' '}
+                  <Link href="/pocket" className="font-semibold underline">
+                    Open your Pocket
+                  </Link>{' '}
+                  shortly to see the private amount.
+                </p>
+                <a
+                  href={txExplorerUrl ?? `${BSCSCAN_TESTNET_URL}/tx/${txHash}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-medium underline"
+                >
+                  <span>View on BscScan</span>
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </div>
+            </StatusBanner>
+          ) : (
+            <StatusBanner tone="success" title="Money claimed">
+              <div className="space-y-1.5">
+                <p>
+                  Done.{' '}
+                  <Link href="/pocket" className="font-semibold underline">
+                    Open your Pocket
+                  </Link>{' '}
+                  to see the private amount.
+                </p>
+                <a
+                  href={txExplorerUrl ?? `${BSCSCAN_TESTNET_URL}/tx/${txHash}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-medium underline"
+                >
+                  <span>View on BscScan</span>
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </div>
+            </StatusBanner>
+          )}
         </motion.div>
       )}
     </div>

@@ -63,7 +63,7 @@ Never commit `.env` or `.env.local` and never hardcode private keys in scripts o
 | `NEXT_PUBLIC_POCKET_ROUTER_ADDRESS` | `<DEPLOYED_POCKET_ROUTER_ADDRESS>` |
 | `NEXT_PUBLIC_BALANCE_PROOF_DESK_ADDRESS` | `<DEPLOYED_BALANCE_PROOF_DESK_ADDRESS>` |
 | `NEXT_PUBLIC_BSC_TESTNET_RPC_URL` | Optional custom RPC (`https://data-seed-prebsc-1-s1.bnbchain.org:8545`) |
-| `NEXT_PUBLIC_RELAYER_API_URL` | Optional gasless relayer endpoint (leave empty for direct-claim-only mode) |
+| `CLAIM_RELAYER_PRIVATE_KEY` | Optional **server-only** (never `NEXT_PUBLIC_*`) dedicated low-balance BSC Testnet wallet key enabling built-in `/api/claim-relay` free gas claims (leave unset to disable; see `docs/CLAIM-RELAY.md`) |
 
 ---
 
