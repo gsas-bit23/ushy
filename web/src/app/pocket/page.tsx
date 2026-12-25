@@ -5,6 +5,7 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
+  Layers,
   Lock,
   RefreshCw,
 } from 'lucide-react';
@@ -443,6 +444,27 @@ export default function PocketPage() {
           </section>
         </>
       )}
+
+      {/* Batch exit card */}
+      <section>
+        <Link
+          href="/batch"
+          className="group flex items-center justify-between gap-4 rounded-[24px] border border-border-soft bg-surface p-5 shadow-2xs transition-colors hover:border-sage/40"
+        >
+          <div className="flex min-w-0 items-center gap-3.5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-sage-soft text-sage-dark">
+              <Layers className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-ink">Batch exit</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
+                Withdraw a fixed $10, $100, or $500 alongside other people instead of exiting alone.
+              </p>
+            </div>
+          </div>
+          <ArrowRight className="h-4 w-4 shrink-0 text-ink-muted transition-transform group-hover:translate-x-0.5 group-hover:text-sage-dark" />
+        </Link>
+      </section>
     </div>
   );
 }

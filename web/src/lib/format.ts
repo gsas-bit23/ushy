@@ -61,6 +61,24 @@ export function friendlyError(err: unknown): string {
   if (/ERC7984UnauthorizedSpender/i.test(raw)) {
     return 'Please approve Ushy to move your private balance first.';
   }
+  if (/DuplicateJoiner/i.test(raw)) {
+    return 'You already have an active spot in this batch.';
+  }
+  if (/BatchNotReady/i.test(raw)) {
+    return 'This batch does not have enough participants to start yet.';
+  }
+  if (/BatchFull/i.test(raw)) {
+    return 'This batch is full. Start it to open the next one.';
+  }
+  if (/NotInBatch/i.test(raw)) {
+    return 'Your wallet is not in this batch.';
+  }
+  if (/AlreadyReclaimed/i.test(raw)) {
+    return 'You already reclaimed your deposit from this batch.';
+  }
+  if (/DeadlineNotReached/i.test(raw)) {
+    return 'Wait until the 1-hour batch window ends before cancelling.';
+  }
   if (raw.length > 180) {
     return `${raw.slice(0, 177)}…`;
   }

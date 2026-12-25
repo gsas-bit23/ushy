@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { LivePulseDot } from './LivePulseDot';
+import { NymPrivacyToggle } from './NymPrivacyToggle';
 import { UshyLogo } from './UshyLogo';
 import { PageTransition } from './PageTransition';
 import { WalletButton } from './WalletButton';
@@ -33,7 +34,7 @@ const NAV_PILL_SPRING = {
 };
 
 function isLinkActive(pathname: string, href: string): boolean {
-  if (href === '/pocket') return pathname === '/pocket';
+  if (href === '/pocket') return pathname === '/pocket' || pathname.startsWith('/batch');
   if (href === '/send') return pathname.startsWith('/send') || pathname.startsWith('/claim');
   return pathname.startsWith(href);
 }
@@ -276,6 +277,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       ) : (
         <main className="mx-auto max-w-[1120px] px-4 pb-28 pt-24 sm:px-6 sm:pb-20 sm:pt-28">
           <PageTransition>{children}</PageTransition>
+          <NymPrivacyToggle />
         </main>
       )}
 

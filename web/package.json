@@ -10,6 +10,7 @@
     "test:relay": "tsx --test tests/claimRelay.test.ts"
   },
   "dependencies": {
+    "@nymproject/mix-fetch": "3.1.2",
     "@tanstack/react-query": "^5.90.0",
     "@zama-fhe/sdk": "3.10.0",
     "lucide-react": "^0.511.0",

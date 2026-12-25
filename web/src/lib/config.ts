@@ -35,6 +35,21 @@ export const POCKET_ROUTER_ADDRESS: Address | null =
 export const BALANCE_PROOF_DESK_ADDRESS: Address | null =
   parseOptionalAddress(process.env.NEXT_PUBLIC_BALANCE_PROOF_DESK_ADDRESS) ?? DEPLOYED_BALANCE_PROOF_DESK_ADDRESS;
 
+// FixedExitBatcher is NOT deployed to BSC Testnet yet; stays null unless explicitly configured.
+export const FIXED_EXIT_BATCHER_ADDRESS: Address | null = parseOptionalAddress(
+  process.env.NEXT_PUBLIC_FIXED_EXIT_BATCHER_ADDRESS,
+);
+
+export const BATCH_EXIT_BUCKETS = [
+  { id: 0, label: '$10', denomLabel: '10 cUSDC', amount: 10n * 1_000_000n },
+  { id: 1, label: '$100', denomLabel: '100 cUSDC', amount: 100n * 1_000_000n },
+  { id: 2, label: '$500', denomLabel: '500 cUSDC', amount: 500n * 1_000_000n },
+] as const;
+
+export const BATCH_EXIT_THRESHOLD = 4;
+export const BATCH_EXIT_MIN_DEADLINE_PARTICIPANTS = 2;
+export const BATCH_EXIT_WINDOW_SECONDS = 3_600;
+
 export const RELAYER_API_URL: string | null =
   process.env.NEXT_PUBLIC_RELAYER_API_URL?.trim() || null;
 
